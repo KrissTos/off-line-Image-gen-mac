@@ -201,6 +201,16 @@ export function strokeRect(pts: Pt[], r: number, w: number, h: number): { x0: nu
   }
 }
 
+type Rect = { x0: number; y0: number; x1: number; y1: number }
+
+/** Bounding rect of two dirty rects (either may be null). Pointermoves can coalesce before the
+ *  overlay effect runs, so each move must widen the pending rect, not replace it. */
+export function unionRect(a: Rect | null, b: Rect | null): Rect | null {
+  if (!a) return b
+  if (!b) return a
+  return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }
+}
+
 /** Any RGBA mask image (e.g. an older upload of another size) → Mask of w×h. */
 export function fromRgba(rgba: Uint8ClampedArray, srcW: number, srcH: number, w: number, h: number): Mask {
   const m = createMask(w, h)

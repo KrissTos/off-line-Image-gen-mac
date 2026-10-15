@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Brush, Check, Hexagon, Info, Loader2, MousePointerClick, SquareDashed, X, ZoomIn, ZoomOut } from 'lucide-react'
 import type { RefImageSlot } from '../types'
 import HelpTip from './HelpTip'
 import { segmentMask, segmentPrepare, segmentStatus } from '../api'
 import {
   coverage, createMask, fillPolygon, fromRgba, grow, hexToRgb, invert, paintOverlayFull, paintOverlayRect,
-  paintStroke, shrink, strokeRect, subtract, toRgba, union, type Mask, type Pt,
+  paintStroke, shrink, strokeRect, subtract, toRgba, union, unionRect, type Mask, type Pt,
 } from '../mask/maskOps'
 import { MaskHistory } from '../mask/history'
 import { fitView, imageToScreen, inImage, screenToImage, zoomAt, type View } from '../mask/viewMath'
@@ -111,7 +111,10 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
   const overlayMaskData = useRef<Uint8Array | null>(null)   // which mask.data the overlay buffer reflects
   const strokeDirtyRect = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
 
-  useEffect(() => { maskRef.current = mask }, [mask])
+  // Every mask write goes through applyMask so maskRef is current immediately, not after the next
+  // passive effect: async SAM callbacks and stale-closure pointer handlers read maskRef.
+  const applyMask = useCallback((m: Mask) => { maskRef.current = m; setMask(m) }, [])
+  useLayoutEffect(() => { maskRef.current = mask }, [mask])    // undo / load paths that call setMask directly
 
   const w = imgRef.current?.naturalWidth ?? 0
   const h = imgRef.current?.naturalHeight ?? 0
@@ -128,7 +131,7 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
           m = await blobToMask(blob, img.naturalWidth, img.naturalHeight)
         } catch { /* start empty if the old mask can't be read */ }
       }
-      setMask(m)
+      applyMask(m)
     }
     img.src = baseImageUrl
     let alive = true
@@ -147,7 +150,7 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
       }
     })()
     return () => { alive = false; clearTimeout(toast) }
-  }, [baseImageId, baseImageUrl, slot.maskUrl])
+  }, [baseImageId, baseImageUrl, slot.maskUrl, applyMask])
 
   // ── Size canvas to its box, fit on first layout ─────────────────────────────
   useEffect(() => {
@@ -232,8 +235,8 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
   const commit = useCallback((next: Mask, before: Mask, keepSam = false) => {
     history.current.push(before)
     if (!keepSam) lastSam.current = null
-    setMask(next); setDirty(true); forceRender(n => n + 1)
-  }, [])
+    applyMask(next); setDirty(true); forceRender(n => n + 1)
+  }, [applyMask])
 
   const runSam = useCallback(async (points: SamPoint[], b: LastSam['box'], op: 'add' | 'sub', refine: boolean) => {
     if (!maskRef.current || samBusy.current || sam !== 'ready') return
@@ -250,7 +253,7 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
       const base = refine && lastSam.current ? lastSam.current.before : current
       const next = op === 'add' ? union(base, obj) : subtract(base, obj)
       if (refine && lastSam.current) {
-        setMask(next); setDirty(true)                     // replaces the previous result of the same object
+        applyMask(next); setDirty(true)                   // replaces the previous result of the same object
       } else {
         commit(next, current, true)
       }
@@ -262,7 +265,7 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
     } finally {
       samBusy.current = false
     }
-  }, [sam, baseImageId, commit])
+  }, [sam, baseImageId, commit, applyMask])
 
   const closePolygon = useCallback((subtractIt: boolean) => {
     if (!mask) return
@@ -284,8 +287,8 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
   const doUndo = useCallback((redo: boolean) => {
     if (!mask) return
     const m = redo ? history.current.redo(mask) : history.current.undo(mask)
-    if (m) { lastSam.current = null; setMask(m); setDirty(true) }
-  }, [mask])
+    if (m) { lastSam.current = null; applyMask(m); setDirty(true) }
+  }, [mask, applyMask])
 
   const act = useCallback((f: (m: Mask) => Mask) => { if (mask) commit(f(mask), mask) }, [mask, commit])
 
@@ -322,12 +325,13 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
     } else if (tool === 'brush') {
       const value: 0 | 255 = e.altKey ? 0 : 255
       const r = brush / 2 / view.scale
-      history.current.push(mask); lastSam.current = null
-      const next = { ...mask, data: mask.data.slice() }
+      const cur = maskRef.current ?? mask          // the closure's mask may predate a just-landed SAM result
+      history.current.push(cur); lastSam.current = null
+      const next = { ...cur, data: cur.data.slice() }
       paintStroke(next, [p], r, value)
-      strokeDirtyRect.current = strokeRect([p], r, mask.w, mask.h)
+      strokeDirtyRect.current = strokeRect([p], r, cur.w, cur.h)
       painting.current = { last: p, value }
-      setMask(next); setDirty(true)
+      applyMask(next); setDirty(true)
     } else if (tool === 'poly') {
       if (poly.length >= 3) {
         const first = imageToScreen(view, poly[0].x, poly[0].y)
@@ -345,13 +349,16 @@ export default function MaskEditor({ slot, baseImageId, baseImageUrl, onClose, o
     }
     const p = screenToImage(view, s.x, s.y)
     if (drag) setDrag({ ...drag, b: p })
-    if (painting.current && mask) {
+    const cur = maskRef.current
+    if (painting.current && cur) {
       const r = brush / 2 / view.scale
-      const next = { ...mask, data: mask.data }            // same buffer: stroke in progress
+      const next = { ...cur, data: cur.data }              // same buffer: stroke in progress
       paintStroke(next, [painting.current.last, p], r, painting.current.value)
-      strokeDirtyRect.current = strokeRect([painting.current.last, p], r, mask.w, mask.h)
+      strokeDirtyRect.current = unionRect(strokeDirtyRect.current,
+        strokeRect([painting.current.last, p], r, cur.w, cur.h))
+      lastSam.current = null                               // a SAM result landing mid-stroke must not be refined over the stroke
       painting.current.last = p
-      setMask({ ...next })
+      applyMask({ ...next })
     }
   }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   createMask, cloneMask, union, subtract, invert, paintStroke, fillPolygon,
   grow, shrink, coverage, iou, fromRgba, toRgba, paintOverlayRect, paintOverlayFull, hexToRgb,
-  strokeRect, type Mask,
+  strokeRect, unionRect, type Mask,
 } from '../src/mask/maskOps.ts'
 
 const at = (m: Mask, x: number, y: number) => m.data[y * m.w + x]
@@ -117,4 +117,12 @@ test('strokeRect bounds a stroke by radius, clamped to the image', () => {
   assert.deepEqual(strokeRect([{ x: 5, y: 5 }], 2, 20, 20), { x0: 3, y0: 3, x1: 7, y1: 7 })
   assert.deepEqual(strokeRect([{ x: 0, y: 0 }], 3, 10, 10), { x0: 0, y0: 0, x1: 3, y1: 3 })
   assert.deepEqual(strokeRect([{ x: 2, y: 2 }, { x: 8, y: 8 }], 1, 20, 20), { x0: 1, y0: 1, x1: 9, y1: 9 })
+})
+
+test('unionRect keeps every pointermove of a coalesced batch (the overlay repaints the union)', () => {
+  const a = { x0: 3, y0: 3, x1: 7, y1: 7 }, b = { x0: 5, y0: 1, x1: 12, y1: 6 }
+  assert.deepEqual(unionRect(a, b), { x0: 3, y0: 1, x1: 12, y1: 7 })
+  assert.deepEqual(unionRect(null, b), b)
+  assert.deepEqual(unionRect(a, null), a)
+  assert.deepEqual(unionRect(a, { x0: 4, y0: 4, x1: 5, y1: 5 }), a)   // contained rect changes nothing
 })
