@@ -4,7 +4,8 @@
 // while a ref change keeps them.
 import type { RefImageSlot } from './types'
 
-const noMask = { maskId: null, maskUrl: null }
+// A base change drops every mask, and the per-slot prompts that belong to those mask passes with them
+const noMask = { maskId: null, maskUrl: null, prompt: undefined }
 
 export const hasMasks = (slots: RefImageSlot[]) => slots.some(s => !!s.maskId)
 
@@ -58,6 +59,9 @@ export function neighborSlot(slots: RefImageSlot[], slotId: number, dir: -1 | 1)
 
 /** Ctrl/Cmd-click on a slot image replaces it (file picker); a plain click enlarges it. */
 export const isReplaceClick = (e: { metaKey: boolean; ctrlKey: boolean }) => e.metaKey || e.ctrlKey
+
+/** Prompt for one Iterate Masks pass: the slot's own text (trimmed) when set, else the main prompt. */
+export const iteratePassPrompt = (slot: RefImageSlot, mainPrompt: string) => slot.prompt?.trim() || mainPrompt
 
 /** Input image ids for one Iterate Masks pass: the base being edited, the pass slot's own image
  *  (unless it is the base), then every unmasked reference in slot order. Unmasked refs have no pass

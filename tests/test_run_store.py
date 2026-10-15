@@ -233,3 +233,14 @@ def test_upscale_keeps_seed_after_source_is_deleted(tmp_path):
     run_store.add_output(run, up, "image", upscaled_from=f"outputs/{base.name}")
     run_store.remove_output(run, f"outputs/{base.name}")
     assert [i["seed"] for i in run_store.list_outputs(tmp_path)] == [5]
+
+
+def test_slot_prompt_survives_save_and_load(tmp_path, src):
+    slots = [{"image_path": src["img"], "mask_path": src["mask"], "strength": 0.8, "prompt": "a tall woman"},
+             {"image_path": src["jpg"], "mask_path": None, "strength": 1.0}]
+    name = run_store.save_workflow(tmp_path / "wf", {"prompt": "main"}, slots, "people", now=NOW)
+    folder = tmp_path / "wf" / name
+    raw = json.loads((folder / "workflow.json").read_text())["ref_slots"]
+    assert raw[0]["prompt"] == "a tall woman" and "prompt" not in raw[1]
+    loaded = run_store.load(folder, "/u")["ref_slots"]
+    assert loaded[0]["prompt"] == "a tall woman" and "prompt" not in loaded[1]

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { replaceSlotImage, removeSlot, swapWithBase, hasMasks, iterateInputIds, neighborSlot, isReplaceClick, swapRefs } from '../src/slots.ts'
+import { replaceSlotImage, removeSlot, swapWithBase, hasMasks, iterateInputIds, neighborSlot, isReplaceClick, swapRefs, iteratePassPrompt } from '../src/slots.ts'
 import type { RefImageSlot } from '../src/types.ts'
 
 const slot = (slotId: number, extra: Partial<RefImageSlot> = {}): RefImageSlot => ({
@@ -104,4 +104,24 @@ test('iterate pass with no unmasked refs is unchanged from before', () => {
   const slots = [slot(1), masked(2)]
   assert.deepEqual(iterateInputIds(slots, slots[0], 'b'), ['b'])
   assert.deepEqual(iterateInputIds(slots, slots[1], 'b'), ['b', 'img2'])
+})
+
+test('iterate pass prompt: the slot prompt (trimmed) wins, blank or missing falls back to the main prompt', () => {
+  assert.equal(iteratePassPrompt(slot(2, { prompt: '  a tall woman in red  ' }), 'main'), 'a tall woman in red')
+  assert.equal(iteratePassPrompt(slot(2, { prompt: '   ' }), 'main'), 'main')
+  assert.equal(iteratePassPrompt(slot(2), 'main'), 'main')
+})
+
+test('changing the base clears every slot prompt along with the masks they belong to', () => {
+  const slots = [masked(1), slot(2, { prompt: 'p2', maskId: 'm2', maskUrl: '/u/m2' }), slot(3, { prompt: 'p3' })]
+  const replaced = replaceSlotImage(slots, 1, 'new', '/u/new')
+  assert.deepEqual(replaced.map(s => s.prompt), [undefined, undefined, undefined])
+  const swapped = swapWithBase(slots, 3)
+  assert.deepEqual(swapped.map(s => s.prompt), [undefined, undefined, undefined])
+})
+
+test('replacing a ref keeps every prompt; swapRefs moves a prompt with its card', () => {
+  const slots = [slot(1), slot(2, { prompt: 'p2' }), slot(3, { prompt: 'p3' })]
+  assert.deepEqual(replaceSlotImage(slots, 2, 'new', '/u/new').map(s => s.prompt), [undefined, 'p2', 'p3'])
+  assert.deepEqual(swapRefs(slots, 2, 3).map(s => s.prompt), [undefined, 'p3', 'p2'])
 })

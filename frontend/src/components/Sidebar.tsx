@@ -948,6 +948,7 @@ function WorkflowPanel({ workflows, params, refSlots, onLoad, onRefresh, onImpor
           imageId:  s.imageId,
           maskId:   s.maskId ?? null,
           strength: s.strength,
+          prompt:   s.prompt,
         })),
       })
       onStatus(`✓ Saved workflow: ${res.name}`)

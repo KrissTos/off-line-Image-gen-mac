@@ -315,7 +315,7 @@ class GenerateRequest(BaseModel):
     fast_preview:       bool  = False   # LTX-Video: single-pass distilled render (skips upsampler)
     mask_mode:          str   = "Crop & Composite (Fast)"
     outpaint_align:     str   = "center"
-    ref_slots:          list[dict] = Field(default_factory=list)  # [{imageId, maskId, strength}] — recorded in the run
+    ref_slots:          list[dict] = Field(default_factory=list)  # [{imageId, maskId, strength, prompt?}] — recorded in the run
 
 class BatchGenerateRequest(GenerateRequest):
     input_folder: str = ""  # local path to folder of images
@@ -405,15 +405,17 @@ def _request_slots(req) -> list[dict]:
     """Slots to record in the run: req.ref_slots when sent, else derived from input_image_ids
     (the /generate skill's shape): slot 1 gets the mask and img_strength, others strength 1.0."""
     if req.ref_slots:
-        raw = [(s.get("imageId"), s.get("maskId"), s.get("strength", 1.0)) for s in req.ref_slots]
+        raw = [(s.get("imageId"), s.get("maskId"), s.get("strength", 1.0), s.get("prompt"))
+               for s in req.ref_slots]
     else:
-        raw = [(fid, req.mask_image_id if i == 0 else None, req.img_strength if i == 0 else 1.0)
+        raw = [(fid, req.mask_image_id if i == 0 else None, req.img_strength if i == 0 else 1.0, None)
                for i, fid in enumerate(req.input_image_ids)]
     slots = []
-    for img_id, mask_id, strength in raw:
+    for img_id, mask_id, strength, prompt in raw:
         img = _guarded_temp(img_id)
         if img is not None:
-            slots.append({"image_path": img, "mask_path": _guarded_temp(mask_id), "strength": float(strength)})
+            slots.append({"image_path": img, "mask_path": _guarded_temp(mask_id),
+                          "strength": float(strength), "prompt": prompt})
     return slots
 
 
@@ -888,7 +890,7 @@ def api_save_workflow(req: SaveWorkflowRequest):
         img = _guarded_temp(s.get("imageId"))
         if img is not None:
             slots.append({"image_path": img, "mask_path": _guarded_temp(s.get("maskId")),
-                          "strength": float(s.get("strength", 1.0))})
+                          "strength": float(s.get("strength", 1.0)), "prompt": s.get("prompt")})
     try:
         name = run_store.save_workflow(Path(a.WORKFLOWS_DIR), req.model_dump(), slots, req.name,
                                        overwrite=req.overwrite)

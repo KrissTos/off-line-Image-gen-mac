@@ -36,14 +36,18 @@ interface SlotCardProps {
   onClearMask:      () => void
   onDrawMask:       () => void
   onStrengthChange: (v: number) => void
+  showPrompt:       boolean           // masked slot in Inpainting Pipeline mode → Iterate Masks pass prompt
+  onPromptChange:   (v: string) => void
   onDimsLoaded?:    (w: number, h: number) => void
 }
+
+const PASS_PROMPT_HINT = 'Iterate Masks only: this pass uses this text instead of the main prompt. Keep one person or object per reference; name it "image 2" for this reference and "image 1" for the base.'
 
 const EXTRA_MASK_HINT = 'Masks on slot #2+ are only used by Iterate Masks (mask mode "Inpainting Pipeline"). Normal Generate uses only the base image mask.'
 
 function SlotCard({
   slot, isBase, canRemove, thumbSize, onRemove, onPickReplace, onPreview, onDropReplace, onSwapFrom, onSwapRef,
-  maskIgnored, onClearMask, onDrawMask, onStrengthChange, onDimsLoaded,
+  maskIgnored, onClearMask, onDrawMask, onStrengthChange, showPrompt, onPromptChange, onDimsLoaded,
 }: SlotCardProps) {
   const maskSize = Math.round(thumbSize * 0.7)
   const [dragOver, setDragOver] = useState(false)
@@ -185,6 +189,17 @@ function SlotCard({
           onChange={e => onStrengthChange(Number(e.target.value))}
           className="w-full h-1 accent-accent appearance-none bg-border rounded-full"
         />
+        {showPrompt && (
+          <input
+            type="text" value={slot.prompt ?? ''} maxLength={500}
+            onChange={e => onPromptChange(e.target.value)}
+            placeholder="this pass: blank = main prompt"
+            aria-label={`Slot ${slot.slotId} prompt for its Iterate Masks pass`}
+            title={PASS_PROMPT_HINT}
+            className="mt-1 w-full bg-card border border-border rounded px-1.5 py-0.5 text-[10px] text-white
+                       placeholder:text-muted/70 focus:outline-none focus:border-[var(--color-accent)]"
+          />
+        )}
       </div>
     </div>
   )
@@ -204,6 +219,7 @@ interface Props {
   onUploadMask:         (slotId: number, file: File) => void
   onClearMask:          (slotId: number) => void
   onSlotStrengthChange: (slotId: number, strength: number) => void
+  onSlotPromptChange:   (slotId: number, prompt: string) => void
   onSlotDimsLoaded?:    (slotId: number, w: number, h: number) => void
   onParamChange:        (k: keyof GenerateParams, v: unknown) => void
 }
@@ -213,7 +229,7 @@ const SECTION_LABEL = 'text-[10px] text-muted uppercase tracking-wide select-non
 export default function RefImagesRow({
   slots, maskMode,
   onAddSlots, onAddSlotDirect, onRemoveSlot, onReplaceSlot, onSwapWithBase, onSwapRefs,
-  onUploadMask, onClearMask, onSlotStrengthChange, onSlotDimsLoaded, onParamChange,
+  onUploadMask, onClearMask, onSlotStrengthChange, onSlotPromptChange, onSlotDimsLoaded, onParamChange,
 }: Props) {
   const addRef     = useRef<HTMLInputElement>(null)
   const replaceRef = useRef<HTMLInputElement>(null)
@@ -287,6 +303,8 @@ export default function RefImagesRow({
       onClearMask={() => onClearMask(slot.slotId)}
       onDrawMask={() => setMaskEditorSlot(slot)}
       onStrengthChange={v => onSlotStrengthChange(slot.slotId, v)}
+      showPrompt={!!slot.maskId && maskMode === 'Inpainting Pipeline (Quality)'}
+      onPromptChange={v => onSlotPromptChange(slot.slotId, v)}
       onDimsLoaded={(w, h) => onSlotDimsLoaded?.(slot.slotId, w, h)}
     />
   )

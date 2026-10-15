@@ -110,6 +110,7 @@ export type Action =
   | { type: 'CLEAR_SLOT_MASK';      slotId: number }
   | { type: 'CLEAR_ALL_SLOTS' }
   | { type: 'UPDATE_SLOT_STRENGTH'; slotId: number; strength: number }
+  | { type: 'UPDATE_SLOT_PROMPT'; slotId: number; prompt: string }
   | { type: 'SET_SLOT_DIMS';        slotId: number; w: number; h: number }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -277,6 +278,10 @@ function reducer(state: State, action: Action): State {
       const extra = action.slotId === 1 ? { img_strength: action.strength } : {}
       return { ...state, refSlots: slots, params: { ...state.params, ...extra } }
     }
+
+    case 'UPDATE_SLOT_PROMPT':
+      return { ...state, refSlots: state.refSlots.map(s =>
+        s.slotId === action.slotId ? { ...s, prompt: action.prompt } : s) }
 
     case 'SET_SLOT_DIMS': {
       const prev  = state.refSlots.find(s => s.slotId === action.slotId)

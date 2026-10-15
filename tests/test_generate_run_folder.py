@@ -133,3 +133,15 @@ def test_client_disconnect_keeps_recording_the_run(api):
     assert trashed == []
     data = json.loads((run / "workflow.json").read_text())
     assert [o["seed"] for o in data["outputs"]] == [111, 222]
+
+
+def test_generate_records_per_slot_prompts_only_when_set(api):
+    """Iterate Masks passes carry their own prompt per slot; blank ones keep the old record shape."""
+    client_with, out, _ = api
+    client_with(FakeManager(seeds=(1,))).post("/api/generate", json={
+        "prompt": "main", "ref_slots": [
+            {"imageId": "img.png", "maskId": "mask.png", "strength": 0.6, "prompt": "a tall woman in red"},
+            {"imageId": "img.png", "maskId": None, "strength": 1.0, "prompt": "   "}]})
+    slots = json.loads((_only_run(out) / "workflow.json").read_text())["ref_slots"]
+    assert slots[0]["prompt"] == "a tall woman in red"
+    assert "prompt" not in slots[1]

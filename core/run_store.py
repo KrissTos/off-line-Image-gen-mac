@@ -91,7 +91,10 @@ def _copy_slots(folder: Path, slots: list[dict]) -> list[dict]:
             mask_rel = f"masks/slot_{i}{mask.suffix.lower() or '.png'}"
             (folder / "masks").mkdir(parents=True, exist_ok=True)
             shutil.copy2(mask, folder / mask_rel)
-        out.append({"image": img_rel, "mask": mask_rel, "strength": float(s.get("strength", 1.0))})
+        entry = {"image": img_rel, "mask": mask_rel, "strength": float(s.get("strength", 1.0))}
+        if (s.get("prompt") or "").strip():
+            entry["prompt"] = s["prompt"].strip()      # Iterate Masks: this slot's own pass prompt
+        out.append(entry)
     return out
 
 
@@ -152,8 +155,11 @@ def load(folder, url_prefix: str) -> dict:
                 mask_url = f"{url_prefix}/{s['mask']}"
             else:
                 warnings.append(f"slot {i}: mask missing ({s['mask']})")
-        slots.append({"imageUrl": f"{url_prefix}/{img_rel}", "maskUrl": mask_url,
-                      "strength": float(s.get("strength", 1.0))})
+        slot = {"imageUrl": f"{url_prefix}/{img_rel}", "maskUrl": mask_url,
+                "strength": float(s.get("strength", 1.0))}
+        if s.get("prompt"):
+            slot["prompt"] = s["prompt"]
+        slots.append(slot)
     out = dict(data)
     out["ref_slots"] = slots
     out["outputs"] = [dict(o, url=f"{url_prefix}/{o['file']}")

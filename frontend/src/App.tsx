@@ -7,7 +7,7 @@ import {
   fetchSettings, deleteOutput, upscaleSingleImage, stopGeneration, loadRun,
 } from './api'
 import { workflowToParams, type WorkflowData } from './workflow'
-import { hasMasks, iterateInputIds } from './slots'
+import { hasMasks, iterateInputIds, iteratePassPrompt } from './slots'
 import { applyThemeColors } from './theme'
 
 import TopBar        from './components/TopBar'
@@ -224,7 +224,7 @@ export default function App() {
     abortRef.current = new AbortController()
     const params: GenerateParams = {
       ...state.params,
-      ref_slots: state.refSlots.map(s => ({ imageId: s.imageId, maskId: s.maskId, strength: s.strength })),
+      ref_slots: state.refSlots.map(s => ({ imageId: s.imageId, maskId: s.maskId, strength: s.strength, prompt: s.prompt })),
     }
 
     try {
@@ -300,6 +300,10 @@ export default function App() {
     dispatch({ type: 'UPDATE_SLOT_STRENGTH', slotId, strength })
   }, [dispatch])
 
+  const handleSlotPromptChange = useCallback((slotId: number, prompt: string) => {
+    dispatch({ type: 'UPDATE_SLOT_PROMPT', slotId, prompt })
+  }, [dispatch])
+
   // Masks are drawn on the base image → a base change clears them all (slots.ts)
   const noteMasksCleared = useCallback(() => {
     if (hasMasks(state.refSlots)) setStatusMsg('Masks cleared — they were drawn on the previous base image')
@@ -358,6 +362,7 @@ export default function App() {
 
         const passParams: GenerateParams = {
           ...state.params,
+          prompt:          iteratePassPrompt(slot, state.params.prompt),
           input_image_ids: inputImageIds,
           mask_image_id:   slot.maskId,
           img_strength:    slot.strength,
@@ -463,6 +468,7 @@ export default function App() {
           dispatch({ type: 'ADD_REF_SLOT', imageId: id, imageUrl: url, keepSize: true })
           slotId += 1
           dispatch({ type: 'UPDATE_SLOT_STRENGTH', slotId, strength: slot.strength })
+          if (slot.prompt) dispatch({ type: 'UPDATE_SLOT_PROMPT', slotId, prompt: slot.prompt })
           if (slot.maskUrl) {
             const { id: mId, url: mUrl } = await uploadFromUrl(slot.maskUrl)
             dispatch({ type: 'SET_SLOT_MASK', slotId, maskId: mId, maskUrl: mUrl })
@@ -604,6 +610,7 @@ export default function App() {
               onUploadMask={handleUploadSlotMask}
               onClearMask={handleClearSlotMask}
               onSlotStrengthChange={handleSlotStrengthChange}
+              onSlotPromptChange={handleSlotPromptChange}
               onSlotDimsLoaded={(slotId, w, h) => dispatch({ type: 'SET_SLOT_DIMS', slotId, w, h })}
               onParamChange={(k, v) => dispatch({ type: 'SET_PARAM', key: k, value: v })}
             />

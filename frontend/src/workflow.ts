@@ -2,7 +2,7 @@
 import type { GenerateParams, LoraSlot } from './types'
 
 /** One ref slot as returned by GET /api/runs/{run} and GET /api/workflows/{name}. */
-export interface WorkflowSlot { imageUrl: string; maskUrl: string | null; strength: number }
+export interface WorkflowSlot { imageUrl: string; maskUrl: string | null; strength: number; prompt?: string }
 
 export interface WorkflowData {
   [key: string]: unknown
