@@ -1248,6 +1248,40 @@ def crop_flux_refs(refs: list | None, ref_crop: Image.Image) -> list:
     return [ref_crop] + list(refs or [])[1:]
 
 
+# FLUX.2-klein cost follows the total image-token count (target + every ref), squared in
+# attention. Measured on an M5 Max, klein-9B: ~8k tokens (1376x768 + 1 ref) fine, ~14k
+# (1536x1024 + 1 ref sheet) completes at 70-90 GB and 20-28 s/it, 5 refs on a small mask
+# asked for a 191.84 GiB buffer. The limit sits just above the largest job known to complete.
+FLUX_MAX_TOKENS = 16384
+_FLUX_REF_MAX_AREA = 1024 * 1024    # the pipelines downscale each ref to this area
+
+
+def _flux_image_tokens(w: int, h: int) -> int:
+    """Tokens one image costs in a klein pipeline: 16 px patches, refs capped at 1 MP."""
+    if w * h > _FLUX_REF_MAX_AREA:
+        scale = (_FLUX_REF_MAX_AREA / (w * h)) ** 0.5
+        w, h = int(w * scale), int(h * scale)
+    return (w // 16) * (h // 16)
+
+
+def flux_token_estimate(gen_w: int, gen_h: int, refs: list | None) -> int:
+    """Image tokens in one klein forward pass: the target plus every ref (slot #1 included)."""
+    return (gen_w // 16) * (gen_h // 16) + sum(_flux_image_tokens(*r.size) for r in (refs or []))
+
+
+def check_flux_token_budget(gen_w: int, gen_h: int, refs: list | None) -> None:
+    """Refuse a klein job that would exhaust memory, before any sampling starts."""
+    total = flux_token_estimate(gen_w, gen_h, refs)
+    if total <= FLUX_MAX_TOKENS:
+        return
+    n = len(refs or [])
+    raise ValueError(
+        f"Job has too many image tokens: {total} (limit {FLUX_MAX_TOKENS}) = {gen_w}×{gen_h} "
+        f"output + {n} reference image{'s' if n != 1 else ''} (each counts up to 1 MP). "
+        "FLUX.2-klein memory grows with the square of this. Remove references, merge several "
+        "into one sheet, lower the output size, or paint a small mask with Crop & Composite.")
+
+
 def apply_mask_composite(
     original: Image.Image,
     generated: Image.Image,
@@ -1539,6 +1573,9 @@ def generate_image(
         # Inpainting pipeline mode, large mask: gen dims stay the same (full image),
         # and we use Flux2KleinInpaintPipeline / ZImageInpaintPipeline in the loop.
 
+    if preprocessed_flux_refs is not None:
+        check_flux_token_budget(gen_w, gen_h, preprocessed_flux_refs)
+
     base_seed    = int(seed)
     repeat_count = max(1, int(repeat_count or 1))
 
@@ -1619,10 +1656,14 @@ def generate_image(
                                 _flux_inpainted = True
                                 _dbg("FLUX branch: Flux2KleinInpaintPipeline")
                             except Exception as _e:
-                                print(f"  Flux2KleinInpaintPipeline failed ({_e}) — falling back to img2img")
-                                _dbg(f"FLUX branch: inpainting failed ({_e}), falling back to img2img")
+                                # No img2img fallback: it ignores the mask and painted noise into it.
+                                print(f"  Flux2KleinInpaintPipeline failed ({_e})")
+                                _dbg(f"FLUX branch: inpainting failed ({_e})")
                                 if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
                                     pipe.vae.enable_tiling()
+                                raise RuntimeError(
+                                    f"Inpainting Pipeline (Quality) failed: {_e}. Try Crop & Composite, "
+                                    "fewer or smaller reference images, or a smaller canvas.") from _e
                         else:
                             _dbg("FLUX: auto-outpaint → img2img (outpaint LoRA path)")
 
@@ -1670,7 +1711,6 @@ def generate_image(
 
                 elif current_model == "zimage-full" and preprocessed_zimage_ref is not None:
                     _dbg(f"Z-Image full branch: has_mask={has_mask} mask_mode={mask_mode!r}")
-                    _zimage_inpaint_failed = False
                     # ── Z-Image inpainting pipeline (mask + quality mode) ──────
                     if (has_mask and mask_full is not None
                             and "Inpainting" in (mask_mode or "")
@@ -1695,11 +1735,13 @@ def generate_image(
                             mode = "inpainting (Z-Image)"
                             _dbg("Z-Image branch: ZImageInpaintPipeline succeeded")
                         except Exception as _e:
-                            print(f"  ZImageInpaintPipeline unavailable ({_e}) — falling back to img2img")
-                            _dbg(f"Z-Image branch: inpainting failed ({_e}), falling back to img2img")
-                            _zimage_inpaint_failed = True
+                            print(f"  ZImageInpaintPipeline failed ({_e})")
+                            _dbg(f"Z-Image branch: inpainting failed ({_e})")
+                            raise RuntimeError(
+                                f"Inpainting Pipeline (Quality) failed: {_e}. "
+                                "Try Crop & Composite or a smaller canvas.") from _e
                     # ── Z-Image img2img (reference, incl. crop mode) ─────────
-                    if _zimage_inpaint_failed or not (has_mask and "Inpainting" in (mask_mode or "")):
+                    if not (has_mask and "Inpainting" in (mask_mode or "")):
                         from diffusers import ZImageImg2ImgPipeline
                         if img2img_pipe is None:
                             print("  Creating img2img pipeline (shared weights, one-time cost)...")

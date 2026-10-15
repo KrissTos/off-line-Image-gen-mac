@@ -90,6 +90,7 @@ venv/bin/python -m core.run_store migrate <dir> [--apply]   # legacy flat output
 9. Load FLUX LoRAs only through `core/lora_flux2` (own BFL converter) and `sync_loras()`; never ignore a load status. `ensure_loras_loaded()` treats a status starting with `Loaded` as success, so a partial failure (Z-Image too) must never begin with it.
 10. klein LoRAs are size-specific (4B hidden 3072, 9B 4096): classify with `lora_variant()` (header only), never hardcode block counts; `/api/lora/list` exposes `variant` and the UI greys mismatches (`src/loraCompat.ts`); keep `assert_lora_matches_model()` in both loaders.
 11. Small mask (either mask mode): `plan_mask_crop()` gives a context crop upscaled toward 1 MP; generate on `ref_work`/`mask_work` (`gen_w/gen_h` differ from the output), then composite back via `mask_bbox` (`apply_mask_composite`). Large masks and auto-outpaint keep the old paths; never feed a small mask to a full-frame inpaint.
+12. `generate_image` calls `check_flux_token_budget()` before sampling (klein cost ~ tokens², `FLUX_MAX_TOKENS`); a failed Inpainting Pipeline (Quality) raises, never falls back to img2img (it ignores the mask).
 
 ## 8. Video (LTX) rules
 1. Use `LTXConditionPipeline` only.

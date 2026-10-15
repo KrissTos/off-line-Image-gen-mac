@@ -110,8 +110,10 @@ def test_auto_outpaint_stays_on_img2img(monkeypatch, tmp_path):
     assert img2img.call_count == 1
 
 
-def test_inpaint_failure_falls_back_to_img2img(monkeypatch, tmp_path):
+def test_inpaint_failure_raises_instead_of_falling_back(monkeypatch, tmp_path):
+    """A failed inpaint used to fall through to img2img and paint noise into the mask."""
     import app
+    import pytest
 
     class _Broken(_FakeInpaint):
         def __call__(self, **kw):
@@ -120,9 +122,11 @@ def test_inpaint_failure_falls_back_to_img2img(monkeypatch, tmp_path):
     img2img = _setup(monkeypatch)
     import diffusers
     monkeypatch.setattr(diffusers, "Flux2KleinInpaintPipeline", _Broken, raising=False)
-    res = _generate(app, tmp_path, [Image.new("RGB", (512, 512), "red")], _mask(), "Inpainting Pipeline (Quality)")
-    assert img2img.call_count == 1
-    assert "inpainting" not in res[-1][2].split("Mode:")[1].split("|")[0]
+    with pytest.raises(RuntimeError, match=r"Inpainting Pipeline \(Quality\) failed: boom"):
+        _generate(app, tmp_path, [Image.new("RGB", (512, 512), "red")], _mask(), "Inpainting Pipeline (Quality)")
+    assert img2img.call_count == 0
+    # vae tiling must be restored even though the run failed
+    img2img.vae.enable_tiling.assert_called()
 
 
 def test_inpaint_pipeline_rebuilt_when_klein_pipe_replaced(monkeypatch, tmp_path):
@@ -137,3 +141,28 @@ def test_inpaint_pipeline_rebuilt_when_klein_pipe_replaced(monkeypatch, tmp_path
     _generate(app, tmp_path, [base], _mask(), "Inpainting Pipeline (Quality)")
     assert len(_FakeInpaint.instances) == 2
     assert _FakeInpaint.instances[1].components == new_pipe.components
+
+
+def test_zimage_inpaint_failure_raises_instead_of_falling_back(monkeypatch, tmp_path):
+    import app
+    import diffusers
+    import pytest
+
+    class _BrokenZ:
+        @classmethod
+        def from_pipe(cls, pipe):
+            raise RuntimeError("zboom")
+
+    img2img = _setup(monkeypatch)
+    monkeypatch.setattr(diffusers, "ZImageInpaintPipeline", _BrokenZ, raising=False)
+    monkeypatch.setattr(app, "current_model", "zimage-full")
+    monkeypatch.setattr(app, "load_pipeline", lambda choice, device="mps": app.pipe)
+    with pytest.raises(RuntimeError, match=r"Inpainting Pipeline \(Quality\) failed: zboom"):
+        list(app.generate_image(
+            prompt="blue mug", height=512, width=512, steps=4, seed=1, guidance=0.0, device="cpu",
+            model_choice="Z-Image Turbo (Full)", model_source_choice="Local",
+            input_images=[Image.new("RGB", (512, 512), "red")], lora_file=None, lora_strength=1.0,
+            img_strength=1.0, repeat_count=1, auto_save=False, output_dir=str(tmp_path),
+            upscale_enabled=False, upscale_model_path="", num_frames=25, fps_val=24,
+            mask_image=_mask(), mask_mode="Inpainting Pipeline (Quality)"))
+    assert img2img.call_count == 0
