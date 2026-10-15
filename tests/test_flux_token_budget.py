@@ -54,3 +54,16 @@ def test_job_within_budget_still_runs(monkeypatch, tmp_path):
                                     Image.new("RGB", (1024, 1024), "white")],
                     _mask(), "Crop & Composite (Fast)")
     assert img2img.call_count == 1 and res[-1][0] is not None
+
+
+def test_limit_matches_the_sweep_of_2026_10_15():
+    """Small-mask job, 912x1104 work crop: 0 extras (7.9k) was correct, 1 extra sheet (12k) came out
+    washed out and 2 sheets (16.1k) filled the mask with a ref's texture."""
+    import app
+    crop = Image.new("RGB", (912, 1104))
+    sheet = Image.new("RGB", (1024, 1024))
+    app.check_flux_token_budget(912, 1104, [crop])                    # 7.9k: fine
+    for refs in ([crop, sheet], [crop, sheet, sheet]):
+        with pytest.raises(ValueError):
+            app.check_flux_token_budget(912, 1104, refs)
+    app.check_flux_token_budget(512, 768, [Image.new("RGB", (512, 768)), Image.new("RGB", (512, 768))])  # ~4.5k method

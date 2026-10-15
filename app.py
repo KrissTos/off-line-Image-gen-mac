@@ -1248,11 +1248,12 @@ def crop_flux_refs(refs: list | None, ref_crop: Image.Image) -> list:
     return [ref_crop] + list(refs or [])[1:]
 
 
-# FLUX.2-klein cost follows the total image-token count (target + every ref), squared in
-# attention. Measured on an M5 Max, klein-9B: ~8k tokens (1376x768 + 1 ref) fine, ~14k
-# (1536x1024 + 1 ref sheet) completes at 70-90 GB and 20-28 s/it, 5 refs on a small mask
-# asked for a 191.84 GiB buffer. The limit sits just above the largest job known to complete.
-FLUX_MAX_TOKENS = 16384
+# FLUX.2-klein cost AND quality follow the total image-token count (target + every ref),
+# squared in attention. Sweep 2026-10-15, klein-9B, 912x1104 work crop: 7.9k tokens correct,
+# 12k washed out with no edit, 16k the whole mask filled with a ref's texture (no NaN, so it is
+# reference bleed, not overflow), ~23k the process was killed. Earlier runs: 14k tokens took
+# 70-90 GB, 5 refs asked for a 191.84 GiB buffer. The limit sits just above the known-good job.
+FLUX_MAX_TOKENS = 9000
 _FLUX_REF_MAX_AREA = 1024 * 1024    # the pipelines downscale each ref to this area
 
 
