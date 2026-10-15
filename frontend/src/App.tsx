@@ -182,10 +182,15 @@ export default function App() {
     refreshWorkflows()
     refreshOutputs()
 
+    // A run started outside this page (the /generate skill's local route) finishes without any SSE
+    // event here, so reload the gallery when the server goes from busy to idle.
+    let wasBusy = false
     const pollStatus = async () => {
       try {
         const s = await fetchStatus()
         dispatch({ type: 'SET_STATUS', status: s })
+        if (wasBusy && !s.busy) refreshOutputs()
+        wasBusy = s.busy
       } catch { /* ignore */ }
     }
     pollStatus()
