@@ -15,7 +15,7 @@
 - Text-to-mask (SAM 3 / Grounded-SAM) = phase 2.
 - Run folders, deferred minors (2026-09-27 final review): migration leaves `X.png`+`X.mp4` same-stem pairs, upscale-of-upscale and prompt stems ending `_NNNxNNN` untouched (fail safe); overwriting an unmigrated v1 workflow leaves root `slot_N_image.png` strays.
 - Depth map `filename` (legacy output-dir name) uses `Path(name).name`, so it can't reach files inside run folders; UI sends `file_path` only.
-- Evaluate on diffusers 0.40: `black-forest-labs/FLUX.2-small-decoder` (1.4x faster decode, 0.38 s vs 0.54 s at 1024px), native diffusers SDNQ backend; switch `torch_dtype` to `dtype`.
+- Evaluate on diffusers 0.40: `black-forest-labs/FLUX.2-small-decoder` (1.4x faster decode, 0.38 s vs 0.54 s at 1024px), native diffusers SDNQ backend. (`torch_dtype` → `dtype` done 2026-10-15.)
 
 - Decided against `FLUX.2-klein-9b-kv` (2026-10-02): non-commercial, 9B only, needs a community SDNQ build (unverified, ~8 GB), and only speeds up multi-ref edits.
 
@@ -24,7 +24,7 @@
 - Gallery preview: still unexercised in a browser against real data: the "Upscaled from" link (no upscale-with-source output on disk; helper is unit-tested).
 
 - CivitAI ideas left out of v1 (YAGNI): search box over CivitAI, preview images, bulk download, sort by downloads, rows with no `.safetensors`, checkpoints (needs a single-file loader + SDNQ conversion; the app loads diffusers repos from HF). Z-Image Base LoRAs are dropped on purpose (the app only has Turbo).
-- Model Sources: a few auto descriptions stay weak where the card has no good prose (e.g. `Flux2-Klein-9B-Migration` is empty); edit by hand, hand-written text is never overwritten.
+- Model Sources: a few auto descriptions stay weak where the card has no good prose (e.g. `Flux2-Klein-9B-Migration` is empty: its HF card has only images and links, no text on what the LoRA does, so a description needs the user's input or a test run); edit by hand, hand-written text is never overwritten.
 - One-click "pose from depth" (parked 2026-10-06, not started): DA3 depth map of a pose photo -> SAM subject mask, everything outside set to black (far) -> slot #1 depth map + slot #2 reference, LoRA `refcontrol_depth_klein9b` at 1.0, prompt `refcontrol`. Evidence so far: one A/B on one seed (distilled klein-9B, DA2 depth, runner photo as pose source): with the LoRA the reference person takes the pose; without it the model blends the depth map's tones. Untested: the masked-background variant, clutter in front of the subject, a front-facing pose (face identity), DA3 maps, base-vs-distilled (the LoRA is trained on klein-9B Base, guidance 5). Test on a cluttered photo before building any UI.
 - Decided against cross-run dedup of reference images (2026-10-06): 39 ref files, 24 distinct, 56 MB of 209 MB; each run folder keeps its own `refs/` copy so it stays self-contained (delete/move/restore). Revisit only if disk use matters; the safe form is hard links at write time.
 - Quality inpaint (`Flux2KleinInpaintPipeline`) with several extra refs: diffusers sizes the whole `image_reference` list from the FIRST ref (`pipeline_flux2_klein_inpaint.py` ~1033-1050), so refs of different shapes are forced to one size. Harmless with one ref per pass (the Iterate Masks method); wrong for 2+ differently shaped refs in one inpaint call.

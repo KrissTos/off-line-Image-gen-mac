@@ -590,7 +590,7 @@ def load_zimage_pipeline(device="mps", use_full_model=False):
         dtype = torch.bfloat16 if device == "mps" else torch.float32
         pipe = ZImagePipeline.from_pretrained(
             "Tongyi-MAI/Z-Image-Turbo",
-            torch_dtype=dtype,
+            dtype=dtype,
             low_cpu_mem_usage=True,
             cache_dir=cache_dir,
         )
@@ -599,7 +599,7 @@ def load_zimage_pipeline(device="mps", use_full_model=False):
         dtype = torch.float32
         pipe = ZImagePipeline.from_pretrained(
             "Disty0/Z-Image-Turbo-SDNQ-uint4-svd-r32",
-            torch_dtype=dtype,
+            dtype=dtype,
             low_cpu_mem_usage=True,
             cache_dir=cache_dir,
         )
@@ -688,7 +688,7 @@ def load_flux2_klein_pipeline(device="mps"):
         transformer=None,
         text_encoder=None,
         tokenizer=None,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         cache_dir=cache_dir,
     )
     print_memory("After VAE/scheduler download")
@@ -734,7 +734,7 @@ def load_flux2_klein_sdnq_pipeline(device="mps"):
     pipe = Flux2KleinPipeline.from_pretrained(
         "Disty0/FLUX.2-klein-4B-SDNQ-4bit-dynamic",
         tokenizer=tokenizer,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         cache_dir=cache_dir,
     )
     print_memory("After loading")
@@ -776,7 +776,7 @@ def load_flux2_klein_9b_sdnq_pipeline(device="mps"):
     pipe = Flux2KleinPipeline.from_pretrained(
         "Disty0/FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
         tokenizer=tokenizer,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         cache_dir=cache_dir,
     )
     print_memory("After loading")
@@ -987,7 +987,7 @@ def load_ltx_pipeline(device="mps"):
     dtype = torch.bfloat16 if device == "mps" else torch.float32
     p = LTXConditionPipeline.from_pretrained(
         "Lightricks/LTX-Video-0.9.8-13B-distilled",
-        torch_dtype=dtype,
+        dtype=dtype,
         cache_dir=cache_dir,
     )
     p.to(device)
@@ -1011,7 +1011,7 @@ def load_ltx_upsampler(condition_pipe, device="mps"):
     dtype = torch.bfloat16 if device == "mps" else torch.float32
     upsampler = LTXLatentUpsamplerModel.from_pretrained(
         "a-r-r-o-w/LTX-0.9.8-Latent-Upsampler",
-        torch_dtype=dtype,
+        dtype=dtype,
         cache_dir=cache_dir,
     )
     p = LTXLatentUpsamplePipeline(vae=condition_pipe.vae, latent_upsampler=upsampler)
