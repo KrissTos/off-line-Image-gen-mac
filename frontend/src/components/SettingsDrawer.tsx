@@ -16,7 +16,7 @@ import CivitaiKeyPanel from './CivitaiKeyPanel'
 import HuggingFaceLogin from './HuggingFaceLogin'
 import CivitaiRowActions from './CivitaiRowActions'
 import { groupSources, functionCounts, filterByFunction, parseOpenState, civitaiNote } from '../sourceGroups'
-import { applyThemeColors } from '../App'
+import { applyThemeColors } from '../theme'
 import { useAppState } from '../store'
 
 // Best image model that fits the Mac: the largest-VRAM base model (excluding video)
