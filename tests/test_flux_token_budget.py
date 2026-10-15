@@ -56,14 +56,23 @@ def test_job_within_budget_still_runs(monkeypatch, tmp_path):
     assert img2img.call_count == 1 and res[-1][0] is not None
 
 
-def test_limit_matches_the_sweep_of_2026_10_15():
-    """Small-mask job, 912x1104 work crop: 0 extras (7.9k) was correct, 1 extra sheet (12k) came out
-    washed out and 2 sheets (16.1k) filled the mask with a ref's texture."""
+def test_limit_matches_the_measured_runs_of_2026_10_15():
+    """Good: 7.9k (0 extras, 912x1104 crop) and 10.2k (plain 1536x1024 edit, 52 GB, 334 s).
+    Bad: 12k (crop + 1 sheet: washed out) and 16k (2 sheets: a ref's texture filled the mask)."""
     import app
     crop = Image.new("RGB", (912, 1104))
     sheet = Image.new("RGB", (1024, 1024))
-    app.check_flux_token_budget(912, 1104, [crop])                    # 7.9k: fine
+    app.check_flux_token_budget(912, 1104, [crop])                                    # 7.9k
+    app.check_flux_token_budget(1536, 1024, [Image.new("RGB", (1536, 1024))])         # 10.2k plain edit
     for refs in ([crop, sheet], [crop, sheet, sheet]):
         with pytest.raises(ValueError):
             app.check_flux_token_budget(912, 1104, refs)
     app.check_flux_token_budget(512, 768, [Image.new("RGB", (512, 768)), Image.new("RGB", (512, 768))])  # ~4.5k method
+
+
+def test_base_only_job_is_told_to_lower_the_size_not_to_drop_references():
+    import app
+    with pytest.raises(ValueError) as e:
+        app.check_flux_token_budget(2048, 1365, [Image.new("RGB", (2048, 1365))])
+    msg = str(e.value)
+    assert "lower the output size" in msg.lower() and "one reference at a time" not in msg

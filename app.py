@@ -1249,11 +1249,12 @@ def crop_flux_refs(refs: list | None, ref_crop: Image.Image) -> list:
 
 
 # FLUX.2-klein cost AND quality follow the total image-token count (target + every ref),
-# squared in attention. Sweep 2026-10-15, klein-9B, 912x1104 work crop: 7.9k tokens correct,
-# 12k washed out with no edit, 16k the whole mask filled with a ref's texture (no NaN, so it is
-# reference bleed, not overflow), ~23k the process was killed. Earlier runs: 14k tokens took
-# 70-90 GB, 5 refs asked for a 191.84 GiB buffer. The limit sits just above the known-good job.
-FLUX_MAX_TOKENS = 9000
+# squared in attention. Measured 2026-10-15, klein-9B: 7.9k tokens (912x1104 work crop, no
+# extras) and 10.2k (plain 1536x1024 edit, 52 GB, 334 s) both correct; 12k (crop + 1 sheet)
+# washed out with no edit; 16k (2 sheets) the whole mask filled with a ref's texture (no NaN, so
+# reference bleed, not overflow); ~23k the process was killed. Earlier: 14k tokens took 70-90 GB,
+# 5 refs asked for a 191.84 GiB buffer. The limit sits between the last good job and the first bad one.
+FLUX_MAX_TOKENS = 11000
 _FLUX_REF_MAX_AREA = 1024 * 1024    # the pipelines downscale each ref to this area
 
 
@@ -1276,12 +1277,15 @@ def check_flux_token_budget(gen_w: int, gen_h: int, refs: list | None) -> None:
     if total <= FLUX_MAX_TOKENS:
         return
     n = len(refs or [])
+    head = (f"Job has too many image tokens: {total} (limit {FLUX_MAX_TOKENS}) = {gen_w}×{gen_h} "
+            f"output + {n} input image{'s' if n != 1 else ''} (the base counts, each up to 1 MP). "
+            "FLUX.2-klein memory grows with the square of this. ")
+    if n <= 1:
+        raise ValueError(head + "Lower the output size (1536×1024 is the largest verified).")
     raise ValueError(
-        f"Job has too many image tokens: {total} (limit {FLUX_MAX_TOKENS}) = {gen_w}×{gen_h} "
-        f"output + {n} reference image{'s' if n != 1 else ''} (each counts up to 1 MP). "
-        "FLUX.2-klein memory grows with the square of this. Work one reference at a time: paint a "
-        "small mask with Crop & Composite so only that region is generated, give it a single "
-        "reference, and repeat for the next. Or remove references or lower the output size.")
+        head + "Work one reference at a time: paint a small mask with Crop & Composite so only that "
+        "region is generated, give it a single reference, and repeat for the next. Or remove "
+        "references or lower the output size.")
 
 
 def apply_mask_composite(
