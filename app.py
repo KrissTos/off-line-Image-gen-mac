@@ -1278,8 +1278,9 @@ def check_flux_token_budget(gen_w: int, gen_h: int, refs: list | None) -> None:
     raise ValueError(
         f"Job has too many image tokens: {total} (limit {FLUX_MAX_TOKENS}) = {gen_w}×{gen_h} "
         f"output + {n} reference image{'s' if n != 1 else ''} (each counts up to 1 MP). "
-        "FLUX.2-klein memory grows with the square of this. Remove references, merge several "
-        "into one sheet, lower the output size, or paint a small mask with Crop & Composite.")
+        "FLUX.2-klein memory grows with the square of this. Work one reference at a time: paint a "
+        "small mask with Crop & Composite so only that region is generated, give it a single "
+        "reference, and repeat for the next. Or remove references or lower the output size.")
 
 
 def apply_mask_composite(

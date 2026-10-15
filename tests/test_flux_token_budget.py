@@ -29,7 +29,8 @@ def test_budget_check_passes_under_and_names_the_numbers_over():
     with pytest.raises(ValueError) as e:
         app.check_flux_token_budget(1536, 1024, refs)
     msg = str(e.value)
-    assert str(app.FLUX_MAX_TOKENS) in msg and "Crop" in msg and "sheet" in msg
+    assert str(app.FLUX_MAX_TOKENS) in msg and "one reference at a time" in msg and "Crop & Composite" in msg
+    assert "sheet" not in msg                     # merged sheets lose small details (headdresses vanished)
 
 
 def test_oversized_job_is_refused_before_any_pipeline_runs(monkeypatch, tmp_path):
