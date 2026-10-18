@@ -8,7 +8,7 @@ FastAPI backend + React frontend. UI brand "Local AI Image Gen".
 - Models, VRAM, sizing/fit, masking, LoRA, LTX, depth-map internals → docs/models.md
 - Open issues and ideas → docs/TODO.md
 - History, past bugs, "why we did X" → CHANGELOG.md
-- Driving the UI to generate (base aspect = output size, agent-browser recipes, edit-prompt playbook) → vault `07-Tanks/flux-image-gen.md` section "klein edit playbook".
+- Driving the UI to generate (base aspect = output size, agent-browser recipes, edit-prompt playbook) → vault `07-Tanks/flux-image-gen.md` section "Local generation playbook".
 - External API client: `/generate` skill `~/.claude/skills/generate/lib/local_run.py` (`/api/upload`, `/api/generate` SSE incl. event `path`/`info`, `/api/status`, `/api/ping`) → keep `GenerateRequest` fields and event shape backward compatible.
 
 ## 1. Maintaining this file
