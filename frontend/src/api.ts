@@ -124,8 +124,8 @@ export const openFolderDialog  = () =>
   get<{ path: string | null; cancelled: boolean }>('/api/open-folder-dialog')
 export const openWorkflowFolderDialog = () =>
   get<{ path: string | null; cancelled: boolean }>('/api/open-workflow-folder-dialog')
-export const openFileDialog    = () =>
-  get<{ path: string | null; cancelled: boolean }>('/api/open-file-dialog')
+export const openFileDialog    = (opts: { video?: boolean } = {}) =>
+  get<{ path: string | null; cancelled: boolean }>(`/api/open-file-dialog${opts.video ? '?video=1' : ''}`)
 export const openOutputFolder  = () =>
   get<{ ok: boolean }>('/api/open-output-folder')
 

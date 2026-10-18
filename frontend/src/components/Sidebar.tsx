@@ -785,6 +785,8 @@ interface SingleUpscalePanelProps {
   modelPath: string
   onStatus:  (msg: string) => void
 }
+const isVideoPath = (p: string) => /\.(mp4|mov|webm)$/i.test(p)
+
 function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
   const [filePath,   setFilePath]   = useState('')
   const [scale,      setScale]      = useState('×4')
@@ -796,8 +798,11 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
     setPicking(true)
     setResultPath(null)
     try {
-      const data = await openFileDialog()
-      if (!data.cancelled && data.path) setFilePath(data.path)
+      const data = await openFileDialog({ video: true })
+      if (!data.cancelled && data.path) {
+        setFilePath(data.path)
+        setScale(isVideoPath(data.path) ? '×2' : '×4')   // a ×4 clip is 3328x1920 and takes ~4x longer to encode
+      }
     } catch (e: unknown) {
       onStatus(`File picker error: ${(e as Error).message}`)
     } finally {
@@ -807,7 +812,7 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
 
   async function handleRun() {
     if (!modelPath) { onStatus('⚠ Load an upscale model first'); return }
-    if (!filePath.trim()) { onStatus('⚠ Pick an image file first'); return }
+    if (!filePath.trim()) { onStatus('⚠ Pick an image or video file first'); return }
     setRunning(true)
     setResultPath(null)
     try {
@@ -830,7 +835,7 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
     <div className="space-y-3">
       {/* File picker */}
       <div>
-        <label className="text-xs text-muted block mb-1">Image file</label>
+        <label className="text-xs text-muted block mb-1">Image or video file</label>
         <div className="flex gap-2">
           <div className="flex-1 bg-card border border-border rounded-md px-3 py-1.5 text-xs text-white
                           placeholder-muted truncate min-w-0">
@@ -839,8 +844,8 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
           <button
             onClick={handlePick}
             disabled={picking}
-            title="Browse for image"
-            aria-label="Browse for image"
+            title="Browse for image or video"
+            aria-label="Browse for image or video"
             className="px-2 py-1.5 rounded-md bg-card border border-border text-muted hover:text-white
                        hover:border-accent transition-colors disabled:opacity-50 shrink-0"
           >
@@ -880,7 +885,7 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
                    flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <ArrowUpCircle size={13} />
-        {running ? 'Upscaling…' : 'Upscale Image'}
+        {running ? (isVideoPath(filePath) ? 'Upscaling video (minutes)…' : 'Upscaling…') : (isVideoPath(filePath) ? 'Upscale Video' : 'Upscale Image')}
       </button>
 
       {resultPath && (
@@ -1596,7 +1601,7 @@ export default function Sidebar({
           onStatus={onStatus}
         />
         <div className="border-t border-border pt-3 mt-1">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">Single image</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">Single image / video</p>
           <SingleUpscalePanel
             modelPath={params.upscale_model_path}
             onStatus={onStatus}

@@ -108,14 +108,14 @@ export default function Gallery({ outputs, onSelect, onDelete, upscaleModelPath,
                 )}
 
                 {/* Upscale button */}
-                {item.kind !== 'video' && onUpscale && (
+                {onUpscale && (
                   <button
                     onClick={e => {
                       e.stopPropagation()
                       if (!upscaleModelPath) { alert('Load an upscale model in the Upscale section first.'); return }
                       onUpscale(item)
                     }}
-                    aria-label="Upscale image"
+                    aria-label={item.kind === 'video' ? 'Upscale video ×2' : 'Upscale image'}
                     disabled={upscalingItem === item.url}
                     className="bg-black/70 hover:bg-accent rounded-full p-1.5 transition-colors disabled:opacity-60"
                   >

@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -648,16 +649,17 @@ async def api_open_folder_dialog():
 
 
 @app.get("/api/open-file-dialog")
-async def api_open_file_dialog():
-    """Open a native macOS file picker (image files) and return the selected path."""
+async def api_open_file_dialog(video: bool = False):
+    """Open a native macOS file picker (images; plus videos with ?video=1) and return the selected path."""
     import platform
     if platform.system() != "Darwin":
         raise HTTPException(400, "File picker only supported on macOS")
     try:
         proc = await asyncio.create_subprocess_exec(
             "osascript", "-e",
-            'POSIX path of (choose file with prompt "Select an image to upscale"'
-            ' of type {"public.image"})',
+            'POSIX path of (choose file with prompt "Select an '
+            + ('image or video' if video else 'image') + ' to upscale"'
+            ' of type {"public.image"' + (', "public.movie"' if video else '') + '})',
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
@@ -1139,6 +1141,18 @@ async def api_upscale_single(req: SingleUpscaleRequest):
         device = a.get_available_devices()[0]
         scale_map = {"×2": 2, "×3": 3, "×4": 4}
         target = scale_map.get(req.scale_choice, 4)
+        if src_path.suffix.lower() in run_store.VIDEO_EXTS:
+            from core.video_upscale import target_size, upscale_video
+            probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=width,height", "-of", "csv=p=0", str(src_path)],
+                capture_output=True, text=True, check=True).stdout.strip().split(",")
+            vw, vh = target_size(int(probe[0]), int(probe[1]), target)
+            out_name = f"{src_path.stem}_{vw}x{vh}.mp4"
+            out_path = src_path.parent / out_name
+            upscale_video(src_path, out_path,
+                          lambda f: a.upscale_image(f, req.model_path, device), target)
+            return str(out_path), out_name, vw, vh
         img = PILImage.open(src_path).convert("RGB")
         upscaled = a.upscale_image(img, req.model_path, device)
         # Resize down if ×2 or ×3 (model outputs ×4)
@@ -1167,7 +1181,8 @@ async def api_upscale_single(req: SingleUpscaleRequest):
     run_dir = Path(saved_path).parent.parent
     if Path(saved_path).parent.name == "outputs" and (run_dir / "workflow.json").is_file():
         try:
-            run_store.add_output(run_dir, saved_path, "image", upscaled_from=f"outputs/{src_path.name}")
+            kind = "video" if src_path.suffix.lower() in run_store.VIDEO_EXTS else "image"
+            run_store.add_output(run_dir, saved_path, kind, upscaled_from=f"outputs/{src_path.name}")
         except Exception as e:
             print(f"[run_store] could not record upscale {out_name}: {e}")
 

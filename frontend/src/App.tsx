@@ -422,7 +422,7 @@ export default function App() {
         source:       'gallery',
         filename:     item.name,
         model_path:   state.params.upscale_model_path,
-        scale_choice: '×4',
+        scale_choice: item.kind === 'video' ? '×2' : '×4',   // 832x480 clip -> 1664x960; a x4 clip is 3328x1920
       })
       await refreshOutputs()
     } catch (err: unknown) {
