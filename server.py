@@ -1233,7 +1233,7 @@ async def api_depth_map(req: DepthMapRequest):
     if req.file_path:
         src_path = Path(req.file_path)
     elif req.filename:
-        src_path = Path(_output_dir()) / Path(req.filename).name
+        src_path = _output_path(req.filename)
     else:
         raise HTTPException(400, "Provide either file_path or filename")
 

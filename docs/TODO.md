@@ -15,7 +15,6 @@
 - Guidance slider is hidden: unhide when a non-distilled full-precision model is added.
 - Text-to-mask (SAM 3 / Grounded-SAM) = phase 2.
 - Run folders, deferred minors (2026-09-27 final review): migration leaves `X.png`+`X.mp4` same-stem pairs, upscale-of-upscale and prompt stems ending `_NNNxNNN` untouched (fail safe); overwriting an unmigrated v1 workflow leaves root `slot_N_image.png` strays.
-- Depth map `filename` (legacy output-dir name) uses `Path(name).name`, so it can't reach files inside run folders; UI sends `file_path` only.
 - Evaluate on diffusers 0.40: `black-forest-labs/FLUX.2-small-decoder` (1.4x faster decode, 0.38 s vs 0.54 s at 1024px), native diffusers SDNQ backend. (`torch_dtype` → `dtype` done 2026-10-15.)
 
 - Decided against `FLUX.2-klein-9b-kv` (2026-10-02): non-commercial, 9B only, needs a community SDNQ build (unverified, ~8 GB), and only speeds up multi-ref edits.
