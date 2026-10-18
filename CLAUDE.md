@@ -64,7 +64,7 @@ venv/bin/python -m core.run_store migrate <dir> [--apply]   # legacy flat output
 9. DA3 (`depth_anything_3`) is the `depth` dependency group in `pyproject.toml` (git source; its xformers/open3d/pycolmap/evo/e3nn/moviepy/gsplat deps are excluded, `core/depth_map.py` mocks the export modules). Plain `uv sync` keeps it; it was never declared before, so every earlier `uv sync` removed it.
 
 ## 6. Backend rules
-1. Keep the SPA wildcard route `/{path:path}` LAST in `server.py`; routes after it are unreachable.
+1. Keep the SPA wildcard route `/{path:path}` LAST in `server.py`; routes after it are unreachable. Both SPA routes send `Cache-Control: no-cache` on `index.html` (without it Chrome heuristic-cached the page and kept the old bundle after rebuilds: stale defaults); an existing tab needs one hard reload.
 2. Make endpoints with blocking calls (HF `whoami()`, `os.walk`) sync `def`, not `async def`.
 3. Guard every endpoint taking a temp file id: `path.resolve().is_relative_to(TEMP_DIR.resolve())`.
 4. Use `manager.stop_requested`, never `_stop_event`, from `server.py`.
@@ -98,6 +98,8 @@ venv/bin/python -m core.run_store migrate <dir> [--apply]   # legacy flat output
 2. Frames must be 8k+1, dims multiples of 32.
 3. Keep `app.DOWNLOAD_IGNORE_PATTERNS`; never delete `vae/transformer` / `vae/text_encoder` blobs of an existing copy (deduped with the real weights).
 4. Don't add FP8 LTX variants (unsuitable for Apple Silicon).
+5. LTX turns "stir" into "lift and drip" (6 seeds, 2 start frames, 73-97 frames): don't prompt for circular motion inside a container; keep clips short, fixed camera, spoon/hand already in the start frame.
+6. Video upscale = `core/video_upscale.py` (ffmpeg frames -> `upscale_image` -> resize -> x264 + `hqdn3d=1.5:1.5:6:6`), ~2 s/frame on MPS, default x2 (832x480 -> 1664x960); one blocking POST `/api/upscale/single` (also batch folder + gallery button). Never drop the denoise: the per-frame upscale adds shimmer.
 
 ## 9. Frontend rules
 1. Tailwind tokens: `bg:#0a0a0a` · `surface:#141414` · `card:#1c1c1c` · `border:#2a2a2a` · `accent:#7c3aed` · `muted/label:#6b7280`.
@@ -111,4 +113,5 @@ venv/bin/python -m core.run_store migrate <dir> [--apply]   # legacy flat output
 9. Anything that adds or removes a file in `lora_uploads/` from the UI (CivitAI download/delete) must `window.dispatchEvent(new Event('lora-library-changed'))`; `LoraPanel` reloads its list on it (the Accordion unmounts closed panels, so a mount-only load goes stale).
 10. Iterate Masks pass inputs come from `iterateInputIds()` (`src/slots.ts`): base, the pass slot, then every unmasked ref. Each pass prompt is `iteratePassPrompt(slot, main)` (slot text, else the main prompt); slot prompts are recorded in `ref_slots` only when set and cleared with the masks on a base change. Never build `[base, slotN]` by hand; a ref without a mask has no pass of its own and was silently dropped (logo in slot #2 never reached the model).
 11. Any workflow load (Workflows panel, or a gallery output via the modal Load button / Cmd-Ctrl-click) marks the canvas result stale (`MARK_RESULT_STALE`, dimmed + badge) so it reads as "settings loaded, tweak and Generate"; the gallery load still shows that run's image, just dimmed. Anything new that restores params should do the same.
-12. The App.tsx status poll reloads the gallery when the server goes busy→idle, so runs started outside the page (the `/generate` skill's local route) appear; cloud-route runners (Kie, fal) never write to this gallery.
+12. The `/generate` runner deletes the app's copy of a run, so its clips are not in the gallery: a path-picked upscale copies source + result into a new run (`run_store.import_media`, sidecar `<stem>.json` -> prompt, settings, start-frame slot) so it lists and Load works; slots hold images only (a video is never a base).
+13. The App.tsx status poll reloads the gallery when the server goes busy→idle, so runs started outside the page (the `/generate` skill's local route) appear; cloud-route runners (Kie, fal) never write to this gallery.
