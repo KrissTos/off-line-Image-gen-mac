@@ -825,7 +825,8 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
       setResultPath(result.saved_path)
       onStatus(`✓ Saved: ${result.filename} (${result.width}×${result.height})`)
     } catch (e: unknown) {
-      onStatus(`Upscale error: ${(e as Error).message}`)
+      const msg = (e as Error).message
+      onStatus(msg === 'Upscale stopped' ? 'Upscale stopped' : `Upscale error: ${msg}`)
     } finally {
       setRunning(false)
     }
@@ -887,6 +888,17 @@ function SingleUpscalePanel({ modelPath, onStatus }: SingleUpscalePanelProps) {
         <ArrowUpCircle size={13} />
         {running ? (isVideoPath(filePath) ? 'Upscaling video (minutes)…' : 'Upscaling…') : (isVideoPath(filePath) ? 'Upscale Video' : 'Upscale Image')}
       </button>
+
+      {running && isVideoPath(filePath) && (
+        <button
+          onClick={() => stopGeneration()}
+          className="w-full py-2 rounded-lg bg-card border border-border text-muted hover:text-white
+                     hover:border-red-500 text-xs font-medium flex items-center justify-center gap-2 transition-colors"
+        >
+          <Square size={13} />
+          Stop (after the current frame)
+        </button>
+      )}
 
       {resultPath && (
         <div className="bg-bg border border-green-800/40 rounded-md px-2 py-1.5 text-[10px] text-green-400 font-mono

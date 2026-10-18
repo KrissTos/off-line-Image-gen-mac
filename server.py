@@ -1116,6 +1116,7 @@ class SingleUpscaleRequest(BaseModel):
 async def api_upscale_single(req: SingleUpscaleRequest):
     """Upscale one image and save next to the original as <stem>_<W>x<H><ext> (recorded in its run)."""
     from PIL import Image as PILImage
+    from core.video_upscale import UpscaleStopped
 
     if not req.model_path:
         raise HTTPException(400, "No upscale model — load one in the Upscale section first")
@@ -1150,8 +1151,11 @@ async def api_upscale_single(req: SingleUpscaleRequest):
             vw, vh = target_size(int(probe[0]), int(probe[1]), target)
             out_name = f"{src_path.stem}_{vw}x{vh}.mp4"
             out_path = src_path.parent / out_name
+            mgr = _mgr()
+            mgr.clear_stop()    # a Stop clicked earlier would abort this run at frame 1
             upscale_video(src_path, out_path,
-                          lambda f: a.upscale_image(f, req.model_path, device), target)
+                          lambda f: a.upscale_image(f, req.model_path, device), target,
+                          should_stop=lambda: mgr.stop_requested)
             return str(out_path), out_name, vw, vh
         img = PILImage.open(src_path).convert("RGB")
         upscaled = a.upscale_image(img, req.model_path, device)
@@ -1175,6 +1179,8 @@ async def api_upscale_single(req: SingleUpscaleRequest):
         saved_path, out_name, w, h = await loop.run_in_executor(
             ThreadPoolExecutor(max_workers=1), _run
         )
+    except UpscaleStopped:
+        raise HTTPException(409, "Upscale stopped")
     except Exception as e:
         raise HTTPException(500, f"Upscale failed: {e}")
 

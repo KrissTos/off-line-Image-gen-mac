@@ -93,6 +93,10 @@ class PipelineManager:
         """Signal the running generation thread to stop at the next step boundary."""
         self._stop_event.set()
 
+    def clear_stop(self):
+        """Drop a pending stop before work that checks `stop_requested` itself (video upscale)."""
+        self._stop_event.clear()
+
     @property
     def stop_requested(self) -> bool:
         """True if a stop has been requested for the current generation."""
