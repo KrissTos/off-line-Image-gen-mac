@@ -67,7 +67,7 @@ venv/bin/python -m core.run_store migrate <dir> [--apply]   # legacy flat output
 1. Keep the SPA wildcard route `/{path:path}` LAST in `server.py`; routes after it are unreachable. Both SPA routes send `Cache-Control: no-cache` on `index.html` (without it Chrome heuristic-cached the page and kept the old bundle after rebuilds: stale defaults); an existing tab needs one hard reload.
 2. Make endpoints with blocking calls (HF `whoami()`, `os.walk`) sync `def`, not `async def`.
 3. Guard every endpoint taking a temp file id: `path.resolve().is_relative_to(TEMP_DIR.resolve())`.
-4. Use `manager.stop_requested`, never `_stop_event`, from `server.py`.
+4. Use `manager.stop_requested`, never `_stop_event`, from `server.py`. Work that polls it outside a generation (single video upscale) calls `manager.clear_stop()` first: the flag is only cleared when a generation starts, so an old Stop would abort it at frame 1.
 5. Use `core/lora_zimage.load_lora_for_pipeline()` for Z-Image LoRA; never `pipe.load_lora_weights()`.
 6. Never use `FluxInpaintPipeline` with Flux2Klein (incompatible). Masked FLUX: crop mode = img2img on the crop + composite; "Inpainting Pipeline (Quality)" = `Flux2KleinInpaintPipeline` built from `pipe.components` (never `from_pipe`, it casts the quantized dtype; never `padding_mask_crop`, it returns a flat rectangle) + pixel composite; auto-outpaint stays on img2img (outpaint LoRA).
 7. Model keys: internal `current_model` → `startswith("flux2")`; display `model_choice` → `startsWith('FLUX')`. Never mix.

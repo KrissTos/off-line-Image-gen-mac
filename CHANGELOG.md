@@ -3,6 +3,9 @@
 History and "why we did X". Operational rules live in `CLAUDE.md`; reference in `docs/`.
 
 ## 2026-10-18
+- Stop button for a running video upscale (Upscale accordion, `/api/stop`): `/api/upscale/single` passes `should_stop` to `upscale_video` and answers 409 "Upscale stopped" with no partial file. Why: the POST ran 2 s/frame to the end (~4 min for 121 frames). `manager.clear_stop()` runs first because the stop flag was only cleared at generation start. Test `tests/test_upscale_single_stop.py`.
+- Fix: `/api/depth-map` `filename` (legacy, the UI sends `file_path`) resolves through `_output_path`, so it reaches files inside run folders and rejects `../`. Test `tests/test_depth_map_filename.py`.
+- The Cup Noodle video job moved to `~/Projects/ai-generate` (the `/generate` skill); its handoff and memory live there. The vault playbook became the generic "Local generation playbook".
 - Batch folder upscale takes `.mp4/.mov/.webm` too (`app.batch_upscale_folder` -> `core/video_upscale`; `<name>_x<scale>.mp4`, one log line per clip when it finishes, ~2 s/frame); test in `tests/test_video_upscale.py`.
 - Gallery video thumbs show a real frame: a muted `<video preload="metadata" src="…#t=0.1">` (no ffmpeg, no extra endpoint) with a small film badge, instead of a bare film icon.
 - Fix: `index.html` is served with `Cache-Control: no-cache` (both SPA routes). Why: with no header Chrome heuristic-cached it and kept loading the previous bundle after a rebuild, so the UI still showed the old 20-step klein default long after the 4-step change shipped. Existing tabs need one hard reload (Cmd+Shift+R).
