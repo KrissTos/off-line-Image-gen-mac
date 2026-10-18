@@ -37,7 +37,7 @@ const DEFAULT_PARAMS: GenerateParams = {
   prompt:             '',
   height:             512,
   width:              512,
-  steps:              20,
+  steps:              4,
   seed:               -1,
   guidance:           3.5,
   device:             'mps',

@@ -8,14 +8,14 @@ Cached in the shared global HF cache `~/.cache/huggingface/hub` (`get_local_mode
 
 | Model | VRAM | guidance | steps | Notes |
 |-------|------|----------|-------|-------|
-| FLUX.2-klein-4B (4bit SDNQ) | <8 GB @ 512px | 0 | 20 | fast |
-| FLUX.2-klein-9B (4bit SDNQ) | ~12 GB @ 512px | 0 | 20 | higher quality |
-| FLUX.2-klein-4B (Int8) | ~16 GB | 0 | 20 | |
-| Z-Image Turbo (Quantized) | ~8 GB | 0 | 4 | fastest; no ref/img2img path (refs ignored) |
-| Z-Image Turbo (Full) | ~24 GB | 0 | 4 | LoRA, img2img, inpaint |
+| FLUX.2-klein-4B (4bit SDNQ) | <8 GB @ 512px | 0 | 4 | fast |
+| FLUX.2-klein-9B (4bit SDNQ) | ~12 GB @ 512px | 0 | 4 | higher quality |
+| FLUX.2-klein-4B (Int8) | ~16 GB | 0 | 4 | |
+| Z-Image Turbo (Quantized) | ~8 GB | 0 | 9 | fastest; no ref/img2img path (refs ignored) |
+| Z-Image Turbo (Full) | ~24 GB | 0 | 9 | LoRA, img2img, inpaint |
 | LTX-Video 0.9.8-13B-distilled | ~26 GB bf16 | 1.0 | fixed timesteps | + `a-r-r-o-w/LTX-0.9.8-Latent-Upsampler` (lazy) |
 
-All distilled → guidance slider hidden; defaults from `guidanceForModel()` / `stepsForModel()` (`App.tsx`). LTX ignores the steps slider (`LTX_BASE_TIMESTEPS` / `LTX_DENOISE_TIMESTEPS`).
+All distilled → guidance slider hidden; defaults from `guidanceForModel()` / `stepsForModel()` (`src/modelDefaults.ts`, tested in `tests/modelDefaults.test.ts`). Steps follow the Hugging Face model cards: klein 4B/9B 4 (step-distilled), Z-Image Turbo 9 (= 8 DiT forwards); a same-seed 4/8/20 A/B on klein-9B showed no quality gain from 20 (4 steps 17 s, 8 steps 34 s, 20 steps 90 s). LTX ignores the steps slider (`LTX_BASE_TIMESTEPS` / `LTX_DENOISE_TIMESTEPS`).
 
 ## Output size & slot #1 fit
 - **UI auto-size** (`frontend/src/canvasSize.ts` `canvasForRef()`, applied in `store.ts` `autoSizeParams()`): output w/h = slot #1 aspect at the family budget — FLUX/Z-Image ~1 MP /16, LTX 768×512 /32. E.g. 4000×3000→1184×880, 1080×1920→768×1360; LTX 768×1365→480×832, 1920×1080→832×480, 1024×1024→640×640.

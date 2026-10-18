@@ -9,6 +9,7 @@ import {
 import { workflowToParams, type WorkflowData } from './workflow'
 import { hasMasks, iterateInputIds, iteratePassPrompt } from './slots'
 import { applyThemeColors } from './theme'
+import { guidanceForModel, stepsForModel } from './modelDefaults'
 
 import TopBar        from './components/TopBar'
 import Sidebar       from './components/Sidebar'
@@ -46,20 +47,6 @@ function RowDivider({
       <div className="w-10 h-0.5 rounded-full bg-muted/30 group-hover:bg-accent/70 transition-colors" />
     </div>
   )
-}
-
-function guidanceForModel(model: string): number {
-  // Z-Image, FLUX.2-klein and LTX-Video 0.9.8 distilled are guidance-distilled —
-  // guidance_scale is fixed at the pipeline (1.0 for LTX, ignored for the rest).
-  // Full-precision non-distilled models added in the future should return a real value.
-  if (model.includes('LTX-Video')) return 1.0
-  return 0
-}
-
-function stepsForModel(model: string): number {
-  if (model.includes('Z-Image')) return 4   // distilled — more steps hurt quality
-  if (model.includes('LTX-Video')) return 25
-  return 20  // FLUX.2 variants
 }
 
 export default function App() {

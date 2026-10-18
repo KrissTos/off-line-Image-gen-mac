@@ -8,6 +8,7 @@ FastAPI backend + React frontend. UI brand "Local AI Image Gen".
 - Models, VRAM, sizing/fit, masking, LoRA, LTX, depth-map internals → docs/models.md
 - Open issues and ideas → docs/TODO.md
 - History, past bugs, "why we did X" → CHANGELOG.md
+- Driving the UI to generate (base aspect = output size, agent-browser recipes, edit-prompt playbook) → vault `07-Tanks/flux-image-gen.md` section "klein edit playbook".
 - External API client: `/generate` skill `~/.claude/skills/generate/lib/local_run.py` (`/api/upload`, `/api/generate` SSE incl. event `path`/`info`, `/api/status`, `/api/ping`) → keep `GenerateRequest` fields and event shape backward compatible.
 
 ## 1. Maintaining this file
@@ -85,7 +86,7 @@ venv/bin/python -m core.run_store migrate <dir> [--apply]   # legacy flat output
 5. Auto-size lives in the store reducer (`autoSizeParams()`), never in a `SizePanel` effect.
 <!-- Accordion renders {open && children}: effects there miss collapsed state and re-fire on reopen -->
 6. Mark slots restored from Load Params / workflows with `keepSize: true`.
-7. All current models are distilled: guidance 0 (LTX 1.0), steps 20 FLUX / 4 Z-Image; guidance slider stays hidden.
+7. All current models are distilled: guidance 0 (LTX 1.0), steps 4 FLUX klein / 9 Z-Image (model cards, `src/modelDefaults.ts`); guidance slider stays hidden.
 8. FLUX 4B + padding → outpaint LoRA path (green pad, auto LoRA, trigger prompt); don't send it for 9B/Z-Image.
 9. Load FLUX LoRAs only through `core/lora_flux2` (own BFL converter) and `sync_loras()`; never ignore a load status. `ensure_loras_loaded()` treats a status starting with `Loaded` as success, so a partial failure (Z-Image too) must never begin with it.
 10. klein LoRAs are size-specific (4B hidden 3072, 9B 4096): classify with `lora_variant()` (header only), never hardcode block counts; `/api/lora/list` exposes `variant` and the UI greys mismatches (`src/loraCompat.ts`); keep `assert_lora_matches_model()` in both loaders.

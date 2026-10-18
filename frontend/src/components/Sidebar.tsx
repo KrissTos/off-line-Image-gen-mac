@@ -1547,7 +1547,7 @@ export default function Sidebar({
       {/* Params */}
       <Accordion label="Parameters" icon={<Sliders size={13} />} defaultOpen>
         <Slider label="Steps"    value={params.steps}    min={1}   max={50}  onChange={v => onParamChange('steps', v)}
-          helpTip={<HelpTip text="Denoising iterations. More steps = more detail but slower. FLUX.2: 20, Z-Image Turbo: 4, LTX-Video: 25. Going beyond the recommended value rarely helps." />} />
+          helpTip={<HelpTip text="Denoising iterations. Defaults follow each model card: FLUX.2-klein 4, Z-Image Turbo 9, LTX-Video fixed (slider ignored). These are distilled models: more steps cost time proportionally and rarely help." />} />
         {/* Guidance slider hidden for quantized models (all current models). Value is still
             sent to the backend and auto-set by guidanceForModel(). Unhide here when adding
             full-precision non-distilled models where guidance meaningfully affects output. */}
