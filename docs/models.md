@@ -15,7 +15,7 @@ Cached in the shared global HF cache `~/.cache/huggingface/hub` (`get_local_mode
 | Z-Image Turbo (Full) | ~24 GB | 0 | 9 | LoRA, img2img, inpaint |
 | LTX-Video 0.9.8-13B-distilled | ~26 GB bf16 | 1.0 | fixed timesteps | + `a-r-r-o-w/LTX-0.9.8-Latent-Upsampler` (lazy) |
 
-All distilled → guidance slider hidden; defaults from `guidanceForModel()` / `stepsForModel()` (`src/modelDefaults.ts`, tested in `tests/modelDefaults.test.ts`). Steps follow the Hugging Face model cards: klein 4B/9B 4 (step-distilled), Z-Image Turbo 9 (= 8 DiT forwards); a same-seed 4/8/20 A/B on klein-9B showed no quality gain from 20 (4 steps 17 s, 8 steps 34 s, 20 steps 90 s). LTX ignores the steps slider (`LTX_BASE_TIMESTEPS` / `LTX_DENOISE_TIMESTEPS`).
+All distilled → guidance slider hidden; defaults from `guidanceForModel()` / `stepsForModel()` (`src/modelDefaults.ts`, tested in `tests/modelDefaults.test.ts`). Steps follow the Hugging Face model cards: klein 4B/9B 4 (step-distilled), Z-Image Turbo 9 (= 8 DiT forwards); a same-seed 4/8/20 A/B on klein-9B showed no quality gain from 20 (4 steps 17 s, 8 steps 34 s, 20 steps 90 s). Z-Image Turbo 4 vs 9 on two seeds: 9 slightly crisper at about 2x time (12-15 s vs 24-26 s), so 9 stays. LTX ignores the steps slider (`LTX_BASE_TIMESTEPS` / `LTX_DENOISE_TIMESTEPS`).
 
 ## Output size & slot #1 fit
 - **UI auto-size** (`frontend/src/canvasSize.ts` `canvasForRef()`, applied in `store.ts` `autoSizeParams()`): output w/h = slot #1 aspect at the family budget — FLUX/Z-Image ~1 MP /16, LTX 768×512 /32. E.g. 4000×3000→1184×880, 1080×1920→768×1360; LTX 768×1365→480×832, 1920×1080→832×480, 1024×1024→640×640.
