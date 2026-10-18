@@ -1910,7 +1910,7 @@ async def api_batch_generate(req: BatchGenerateRequest):
 async def serve_spa():
     index = DIST / "index.html"
     if index.exists():
-        return FileResponse(str(index))
+        return FileResponse(str(index), headers={"Cache-Control": "no-cache"})   # revalidate: a cached index.html pins the old bundle
     return JSONResponse({"message": "Frontend not built. Run: cd frontend && npm run build"},
                         status_code=503)
 
@@ -1920,7 +1920,7 @@ async def spa_fallback(path: str):
     """Catch-all: return index.html for any non-API route (React Router support)."""
     index = DIST / "index.html"
     if index.exists():
-        return FileResponse(str(index))
+        return FileResponse(str(index), headers={"Cache-Control": "no-cache"})   # revalidate: a cached index.html pins the old bundle
     raise HTTPException(404)
 
 
