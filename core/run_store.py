@@ -137,6 +137,19 @@ def add_output(run_dir, file_path, kind: str, seed: int | None = None,
     return entry
 
 
+def import_media(base_dir, file_path, label: str, params: dict | None = None,
+                 upscaled_from: str | None = None, now: datetime | None = None) -> Path:
+    """Copy a file made outside the gallery (the /generate runner, a path-picked upscale) into
+    a new run folder so the gallery lists it. The original stays where it is."""
+    src = Path(file_path)
+    kind = "video" if src.suffix.lower() in VIDEO_EXTS else "image"
+    run = create_run(base_dir, {**(params or {}), "prompt": label}, [], now)
+    dest = _unique_name(run / "outputs", src.stem, src.suffix)
+    shutil.copy2(src, dest)
+    add_output(run, dest, kind, upscaled_from=upscaled_from)
+    return run
+
+
 def load(folder, url_prefix: str) -> dict:
     """Workflow dict for the UI: slot/output URLs under url_prefix, missing files skipped."""
     folder = Path(folder)

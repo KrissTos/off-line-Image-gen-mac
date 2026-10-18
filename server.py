@@ -1178,6 +1178,7 @@ async def api_upscale_single(req: SingleUpscaleRequest):
     except Exception as e:
         raise HTTPException(500, f"Upscale failed: {e}")
 
+    gallery_path = saved_path
     run_dir = Path(saved_path).parent.parent
     if Path(saved_path).parent.name == "outputs" and (run_dir / "workflow.json").is_file():
         try:
@@ -1185,11 +1186,20 @@ async def api_upscale_single(req: SingleUpscaleRequest):
             run_store.add_output(run_dir, saved_path, kind, upscaled_from=f"outputs/{src_path.name}")
         except Exception as e:
             print(f"[run_store] could not record upscale {out_name}: {e}")
+    else:
+        # A file picked from outside the gallery (e.g. a /generate runner clip): the result stays
+        # beside its source, and a copy goes into a new run folder so the gallery lists it.
+        try:
+            run = run_store.import_media(_output_dir(), saved_path, f"upscale {src_path.stem}",
+                                         params={"width": w, "height": h})
+            gallery_path = str(run / "outputs" / Path(saved_path).name)
+        except Exception as e:
+            print(f"[run_store] could not add {out_name} to the gallery: {e}")
 
     # Build URL if saved inside output dir
     url: str | None = None
     try:
-        rel = Path(saved_path).resolve().relative_to(Path(_output_dir()).resolve())
+        rel = Path(gallery_path).resolve().relative_to(Path(_output_dir()).resolve())
         url = f"/api/output/{rel}"
     except ValueError:
         pass

@@ -135,7 +135,7 @@ when the restore actually runs.
 | GET/POST | `/api/workflows` · `/api/workflows/{name}` · `/api/workflows/save` · `/api/workflows/import` | Saved workflows (v2 folders); save takes optional `overwrite` (folder name, 400 if outside `workflows/`) → `{status, name}`; ComfyUI import |
 | GET | `/api/workflow-assets/{name}/{path}` | Serve `refs/…` / `masks/…` of a saved workflow |
 | GET | `/api/lora/list` | `{files:[{name,display,path,model_type,variant,trigger…}]}`, `model_type` = `flux`/`zimage`/`unknown`; `display` = CivitAI model name (registry) else the file name without extension, underscores as spaces (`core/lora_names.py`); `name` stays the identity |
-| POST | `/api/upscale/upload` · `/api/upscale/batch` · `/api/upscale/single` | Upscale; gallery `single` takes `<run>/outputs/<file>` (or `source:path`), writes beside it and records it in the run; a video source goes through `core/video_upscale.py` (blocking POST, ~2 s/frame) |
+| POST | `/api/upscale/upload` · `/api/upscale/batch` · `/api/upscale/single` | Upscale; gallery `single` takes `<run>/outputs/<file>` (or `source:path`), writes beside it and records it in the run; a video source goes through `core/video_upscale.py` (blocking POST, ~2 s/frame); a result outside any run folder is also copied into a new run via `run_store.import_media` |
 | GET | `/api/open-file-dialog` · `/api/open-folder-dialog` | macOS pickers → `{path, cancelled}` |
 | POST | `/api/logs/save` | Snapshot `logs/server.log` |
 | GET/POST | `/api/settings` | App settings (`app_settings.json`) |

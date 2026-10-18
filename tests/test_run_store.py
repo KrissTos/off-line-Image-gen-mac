@@ -244,3 +244,17 @@ def test_slot_prompt_survives_save_and_load(tmp_path, src):
     assert raw[0]["prompt"] == "a tall woman" and "prompt" not in raw[1]
     loaded = run_store.load(folder, "/u")["ref_slots"]
     assert loaded[0]["prompt"] == "a tall woman" and "prompt" not in loaded[1]
+
+
+def test_import_media_makes_a_gallery_run(tmp_path):
+    clip = tmp_path / "ext" / "cup_1664x960.mp4"
+    clip.parent.mkdir()
+    clip.write_bytes(b"video")
+    base = tmp_path / "gallery"
+    run = run_store.import_media(base, clip, "upscale cup", now=NOW,
+                                 params={"width": 1664, "height": 960, "num_frames": 121, "fps": 24})
+    assert clip.is_file()                                   # original stays where it was
+    assert (run / "outputs" / "cup_1664x960.mp4").read_bytes() == b"video"
+    items = run_store.list_outputs(base)
+    assert [(i["kind"], i["file"], i["width"]) for i in items] == [("video", "outputs/cup_1664x960.mp4", 1664)]
+    assert items[0]["prompt"] == "upscale cup"
