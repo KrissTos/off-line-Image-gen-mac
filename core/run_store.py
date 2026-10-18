@@ -137,13 +137,35 @@ def add_output(run_dir, file_path, kind: str, seed: int | None = None,
     return entry
 
 
+def read_runner_sidecar(media_path) -> tuple[str, dict, list[dict]]:
+    """(prompt, params, slots) from the `<stem>.json` the /generate runner writes beside a clip or
+    image; refs are paths relative to that folder. ("", {}, []) when there is no sidecar."""
+    media = Path(media_path)
+    try:
+        data = json.loads(media.with_suffix(".json").read_text())
+    except (OSError, ValueError):
+        return "", {}, []
+    slots = [{"image_path": media.parent / r, "mask_path": None}
+             for r in data.get("refs") or [] if (media.parent / r).is_file()]
+    return data.get("prompt") or "", data.get("params") or {}, slots
+
+
 def import_media(base_dir, file_path, label: str, params: dict | None = None,
-                 upscaled_from: str | None = None, now: datetime | None = None) -> Path:
+                 slots: list[dict] | None = None, source=None, now: datetime | None = None) -> Path:
     """Copy a file made outside the gallery (the /generate runner, a path-picked upscale) into
-    a new run folder so the gallery lists it. The original stays where it is."""
+    a new run folder so the gallery lists it. The originals stay where they are. With `source`
+    (the file it was upscaled from) that is copied too and the new file is linked to it;
+    `slots` restore the generation's ref images (an LTX clip's start frame)."""
     src = Path(file_path)
     kind = "video" if src.suffix.lower() in VIDEO_EXTS else "image"
-    run = create_run(base_dir, {**(params or {}), "prompt": label}, [], now)
+    run = create_run(base_dir, {**(params or {}), "prompt": label}, slots or [], now)
+    upscaled_from = None
+    if source is not None:
+        sp = Path(source)
+        sdest = _unique_name(run / "outputs", sp.stem, sp.suffix)
+        shutil.copy2(sp, sdest)
+        add_output(run, sdest, "video" if sp.suffix.lower() in VIDEO_EXTS else "image")
+        upscaled_from = sdest.relative_to(run).as_posix()
     dest = _unique_name(run / "outputs", src.stem, src.suffix)
     shutil.copy2(src, dest)
     add_output(run, dest, kind, upscaled_from=upscaled_from)

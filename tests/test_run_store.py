@@ -258,3 +258,37 @@ def test_import_media_makes_a_gallery_run(tmp_path):
     items = run_store.list_outputs(base)
     assert [(i["kind"], i["file"], i["width"]) for i in items] == [("video", "outputs/cup_1664x960.mp4", 1664)]
     assert items[0]["prompt"] == "upscale cup"
+
+
+def _runner_clip(tmp_path):
+    """A /generate-runner clip: <stem>.mp4 + <stem>.json sidecar + refs/<start>.png."""
+    gen = tmp_path / "generations"
+    _png(gen / "refs" / "start.png")
+    clip = gen / "cup.mp4"
+    clip.write_bytes(b"orig")
+    (gen / "cup.json").write_text(json.dumps({
+        "prompt": "spoon stirs", "refs": ["refs/start.png"],
+        "params": {"width": 832, "height": 480, "num_frames": 73, "fps": 24, "seed": 604,
+                   "model_choice": "LTX-Video  (txt2video · img2video with ref)", "junk": 1}}))
+    return clip
+
+
+def test_read_runner_sidecar(tmp_path):
+    clip = _runner_clip(tmp_path)
+    prompt, params, slots = run_store.read_runner_sidecar(clip)
+    assert prompt == "spoon stirs" and params["seed"] == 604
+    assert [Path(s["image_path"]).name for s in slots] == ["start.png"]
+    assert run_store.read_runner_sidecar(tmp_path / "nothing.mp4") == ("", {}, [])
+
+
+def test_import_upscale_links_source_and_restores_start_frame(tmp_path):
+    clip = _runner_clip(tmp_path)
+    up = tmp_path / "generations" / "cup_1664x960.mp4"
+    up.write_bytes(b"up")
+    prompt, params, slots = run_store.read_runner_sidecar(clip)
+    run = run_store.import_media(tmp_path / "gal", up, prompt, params=params, slots=slots, source=clip)
+    wf = run_store.read_workflow(run)
+    assert wf["prompt"] == "spoon stirs" and wf["seed"] == 604
+    assert len(wf["ref_slots"]) == 1 and (run / wf["ref_slots"][0]["image"]).is_file()
+    assert [(o["file"], o.get("upscaled_from")) for o in wf["outputs"]] == [
+        ("outputs/cup.mp4", None), ("outputs/cup_1664x960.mp4", "outputs/cup.mp4")]

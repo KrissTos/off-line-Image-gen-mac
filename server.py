@@ -1190,8 +1190,10 @@ async def api_upscale_single(req: SingleUpscaleRequest):
         # A file picked from outside the gallery (e.g. a /generate runner clip): the result stays
         # beside its source, and a copy goes into a new run folder so the gallery lists it.
         try:
-            run = run_store.import_media(_output_dir(), saved_path, f"upscale {src_path.stem}",
-                                         params={"width": w, "height": h})
+            prompt, params, slots = run_store.read_runner_sidecar(src_path)   # restores the clip's settings + start frame
+            run = run_store.import_media(_output_dir(), saved_path, prompt or f"upscale {src_path.stem}",
+                                         params={"width": w, "height": h, **params},      # the clip's own size wins
+                                         slots=slots, source=src_path)
             gallery_path = str(run / "outputs" / Path(saved_path).name)
         except Exception as e:
             print(f"[run_store] could not add {out_name} to the gallery: {e}")
