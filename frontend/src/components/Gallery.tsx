@@ -78,8 +78,18 @@ export default function Gallery({ outputs, onSelect, onDelete, upscaleModelPath,
                          ${isGrid ? 'w-full bg-bg' : 'shrink-0 h-full'}`}
             >
               {item.kind === 'video' ? (
-                <div className="w-full h-full bg-card flex items-center justify-center">
-                  <Film size={18} className="text-muted" />
+                <div className="relative w-full h-full bg-card flex items-center justify-center">
+                  {/* #t=0.1 makes the browser decode and show a frame instead of a black box */}
+                  <video
+                    src={`${item.url}#t=0.1`}
+                    preload="metadata"
+                    muted
+                    playsInline
+                    draggable={false}
+                    aria-hidden="true"
+                    className={`w-full h-full ${isGrid ? 'object-contain' : 'object-cover'} hover:opacity-80 transition-opacity pointer-events-none`}
+                  />
+                  <Film size={14} aria-hidden="true" className="absolute bottom-1.5 left-1.5 text-white/80 drop-shadow" />
                 </div>
               ) : (
                 <img
