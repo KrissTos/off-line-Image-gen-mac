@@ -64,3 +64,21 @@ def test_upscale_video_bad_input_raises(tmp_path):
     bad.write_bytes(b"not a video")
     with pytest.raises(RuntimeError):
         upscale_video(bad, tmp_path / "o.mp4", lambda im: im, scale=2)
+
+
+def test_batch_folder_upscales_videos_and_images(tmp_path, monkeypatch):
+    import app
+    from PIL import Image as _I
+    src, out = tmp_path / "in", tmp_path / "out"
+    src.mkdir()
+    _make_clip(src / "clip.mp4")
+    _I.new("RGB", (16, 16), "red").save(src / "pic.png")
+    (tmp_path / "model.safetensors").write_bytes(b"x")
+    monkeypatch.setattr(app, "upscale_image",
+                        lambda im, mp, dev: im.resize((im.width * 4, im.height * 4)))
+    log = ""
+    for log in app.batch_upscale_folder(str(src), str(out), "×2", str(tmp_path / "model.safetensors")):
+        pass
+    assert (out / "pic_x2.png").is_file()
+    assert _probe(out / "clip_x2.mp4")[:3] == (128, 72, 6)
+    assert "✗" not in log and "2 file(s)" in log

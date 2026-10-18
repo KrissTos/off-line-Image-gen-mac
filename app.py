@@ -1957,11 +1957,12 @@ def browse_input_folder(current_dir):
 
 def batch_upscale_folder(input_folder, output_folder, scale_choice, model_path):
     """
-    Generator: upscale all images in input_folder and save to output_folder.
+    Generator: upscale all images and videos in input_folder and save to output_folder.
     scale_choice: "×2", "×3", or "×4"
     Uses spandrel 4x upscaler; ×2 and ×3 are achieved by resizing down from 4x.
     """
     IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif"}
+    VIDEO_EXTS = {".mp4", ".mov", ".webm"}
 
     if not model_path or not os.path.isfile(model_path):
         yield "⚠️  No upscaler model selected. Set the Upscaler model path above first."
@@ -1973,10 +1974,10 @@ def batch_upscale_folder(input_folder, output_folder, scale_choice, model_path):
 
     files = sorted([
         f for f in os.listdir(input_folder)
-        if os.path.splitext(f)[1].lower() in IMAGE_EXTS
+        if os.path.splitext(f)[1].lower() in IMAGE_EXTS | VIDEO_EXTS
     ])
     if not files:
-        yield "⚠️  No image files (.png .jpg .jpeg .webp .bmp .tiff) found in the selected folder."
+        yield "⚠️  No image or video files (.png .jpg .jpeg .webp .bmp .tiff .mp4 .mov .webm) found in the selected folder."
         return
 
     out_dir = output_folder.strip() if output_folder and output_folder.strip() else input_folder
@@ -1987,16 +1988,25 @@ def batch_upscale_folder(input_folder, output_folder, scale_choice, model_path):
 
     device = "mps" if torch.backends.mps.is_available() else "cpu"
 
-    log = f"Starting batch upscale — {len(files)} image(s) → {scale_choice}  |  device: {device}\n"
+    log = f"Starting batch upscale — {len(files)} file(s) → {scale_choice}  |  device: {device}\n"
     yield log
 
     for idx, fname in enumerate(files, 1):
         src_path = os.path.join(input_folder, fname)
         stem, ext = os.path.splitext(fname)
-        out_name = f"{stem}_x{target_scale}{ext}"
+        is_video = ext.lower() in VIDEO_EXTS
+        out_name = f"{stem}_x{target_scale}{'.mp4' if is_video else ext}"
         dst_path = os.path.join(out_dir, out_name)
 
         try:
+            if is_video:    # minutes per clip (~2 s/frame): one log line when it finishes
+                from core.video_upscale import upscale_video
+                w, h = upscale_video(src_path, dst_path,
+                                     lambda f: upscale_image(f, model_path, device), target_scale)
+                yield_msg = f"[{idx}/{len(files)}] ✓  {fname}  (video → {w}×{h})"
+                log += yield_msg + "\n"
+                yield log
+                continue
             img = Image.open(src_path).convert("RGB")
             orig_w, orig_h = img.size
 
@@ -2021,7 +2031,7 @@ def batch_upscale_folder(input_folder, output_folder, scale_choice, model_path):
         log += msg + "\n"
         yield log
 
-    log += f"\nDone! {len(files)} image(s) saved to: {out_dir}"
+    log += f"\nDone! {len(files)} file(s) saved to: {out_dir}"
     yield log
 
 

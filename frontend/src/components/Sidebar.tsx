@@ -1608,7 +1608,7 @@ export default function Sidebar({
           />
         </div>
         <div className="border-t border-border pt-3 mt-1">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">Batch folder upscale</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">Batch folder upscale (images + videos)</p>
           <BatchUpscalePanel
             modelPath={params.upscale_model_path}
             onStatus={onStatus}
