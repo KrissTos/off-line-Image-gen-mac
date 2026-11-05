@@ -3,7 +3,7 @@ name = "off-line-image-gen-mac"
 version = "0.1.0"
 description = "Offline AI image generation for Mac Silicon (MPS) — FLUX.2-klein, Z-Image Turbo, LTX-Video, LoRA support"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "torch>=2.5.0",
     "torchvision>=0.20.0",
@@ -47,7 +47,7 @@ depth = [
 ]
 
 [tool.uv.sources]
-diffusers = { git = "https://github.com/huggingface/diffusers.git", tag = "v0.40.0" }
+diffusers = { git = "https://github.com/huggingface/diffusers.git", tag = "v0.42.1" }
 sdnq = { git = "https://github.com/Disty0/sdnq.git" }
 depth-anything-3 = { git = "https://github.com/ByteDance-Seed/Depth-Anything-3.git" }
 

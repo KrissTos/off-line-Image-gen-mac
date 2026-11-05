@@ -2,6 +2,9 @@
 
 History and "why we did X". Operational rules live in `CLAUDE.md`; reference in `docs/`.
 
+## 2026-11-05
+- diffusers `v0.40.0` -> `v0.42.1` (also the 0.42.1 `from_pretrained` `trust_remote_code` bypass fix); `requires-python` `>=3.10` -> `>=3.11` because diffusers 0.42 needs it (the venv was already 3.12). Only diffusers changed in `uv.lock`. Verified: 361 tests pass; klein-4B on MPS: txt2img, 1-ref edit, Crop & Composite mask and Inpainting Pipeline (Quality) mask all correct (change confined to the mask). 0.40 -> 0.42 touched the FLUX.2 pipelines only for device handling under offload (`get_module_execution_device`).
+
 ## 2026-10-18
 - Stop button for a running video upscale (Upscale accordion, `/api/stop`): `/api/upscale/single` passes `should_stop` to `upscale_video` and answers 409 "Upscale stopped" with no partial file. Why: the POST ran 2 s/frame to the end (~4 min for 121 frames). `manager.clear_stop()` runs first because the stop flag was only cleared at generation start. Test `tests/test_upscale_single_stop.py`.
 - Fix: `/api/depth-map` `filename` (legacy, the UI sends `file_path`) resolves through `_output_path`, so it reaches files inside run folders and rejects `../`. Test `tests/test_depth_map_filename.py`.
