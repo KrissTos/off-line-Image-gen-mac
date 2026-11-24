@@ -16,6 +16,23 @@ echo "       Ultra Fast Image Gen for Mac"
 echo "============================================"
 echo ""
 
+# Close the Terminal window THIS script runs in, matched by tty (never "front window").
+# Call only on exit 0. IMAGEGEN_KEEP_TERMINAL=1 keeps the window.
+close_own_terminal() {
+    [ -n "$IMAGEGEN_KEEP_TERMINAL" ] && return 0
+    local mytty; mytty="$(tty 2>/dev/null)"
+    [ -n "$mytty" ] && [ "$mytty" != "not a tty" ] || return 0
+    # Delayed + detached so this shell has exited first: Terminal then does not ask "close anyway?"
+    ( sleep 0.5; osascript -e "tell application \"Terminal\"
+        repeat with w in windows
+            try
+                if (count of tabs of w) is 1 and (tty of tab 1 of w) is \"$mytty\" then close w
+            end try
+        end repeat
+    end tell" ) >/dev/null 2>&1 &
+    disown 2>/dev/null || true
+}
+
 # ── Find uv ──────────────────────────────────────────────────────────────────
 
 UV=""
@@ -122,5 +139,10 @@ else
 
     (sleep 5 && open -a "Google Chrome" http://127.0.0.1:7860 2>/dev/null || open http://127.0.0.1:7860) &
     UV_PROJECT_ENVIRONMENT=venv "$UV" run python server.py --port 7860
-    exit
+    SERVER_EXIT=$?
+    # Clean exit: close this window; error exit keeps it readable. The server stops itself with
+    # SIGTERM when the tab closes (uvicorn re-raises it -> exit 143), so 143 counts as clean.
+    # Ctrl+C (130) and tracebacks (1) keep the window.
+    if [ "$SERVER_EXIT" -eq 0 ] || [ "$SERVER_EXIT" -eq 143 ]; then close_own_terminal; fi
+    exit "$SERVER_EXIT"
 fi

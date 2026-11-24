@@ -2,6 +2,9 @@
 
 History and "why we did X". Operational rules live in `CLAUDE.md`; reference in `docs/`.
 
+## 2026-11-24
+- `Launch.command` (production mode) closes its own Terminal window again when the server stops: `close_own_terminal` matches the window by the script's tty (single-tab windows only, detached with a 0.5 s delay so Terminal does not ask "close anyway?"), so the old "closes whichever window is frontmost" problem is gone. Runs only on exit 0 or 143: the tab-close shutdown is a SIGTERM that uvicorn re-raises, so the first version (exit 0 only) left the window open. Ctrl+C and crashes keep it; `IMAGEGEN_KEEP_TERMINAL=1` keeps it always. Checked live with the real launcher: only its own window closed, the other three were untouched, server stopped. README and CLAUDE.md 4.5 updated.
+
 ## 2026-11-05
 - diffusers `v0.40.0` -> `v0.42.1` (also the 0.42.1 `from_pretrained` `trust_remote_code` bypass fix); `requires-python` `>=3.10` -> `>=3.11` because diffusers 0.42 needs it (the venv was already 3.12). Only diffusers changed in `uv.lock`. Verified: 361 tests pass; klein-4B on MPS: txt2img, 1-ref edit, Crop & Composite mask and Inpainting Pipeline (Quality) mask all correct (change confined to the mask). 0.40 -> 0.42 touched the FLUX.2 pipelines only for device handling under offload (`get_module_execution_device`).
 
