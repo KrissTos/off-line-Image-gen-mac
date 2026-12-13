@@ -967,10 +967,21 @@ async def api_import_comfyui(file: UploadFile = File(...)):
 
 # ── Routes: LoRA ──────────────────────────────────────────────────────────────
 
+_ZIMAGE_KEY = re.compile(
+    r"^(diffusion_model|transformer)[._](layers|noise_refiner|context_refiner|all_x_embedder|all_final_layer)[._]")
+
+
+def _has_zimage_keys(path: str) -> bool:
+    """Header only. "$$" is the separator some Z-Image trainers write."""
+    from safetensors import safe_open
+    with safe_open(path, framework="pt") as f:
+        return any(_ZIMAGE_KEY.match(k.replace("$$", ".")) for k in f.keys())
+
+
 def _detect_lora_type(path: str) -> str:
     """
     Detect model compatibility of a LoRA file by inspecting its header only.
-    Returns: "flux" | "zimage" | "unknown"
+    Returns: "flux" | "zimage" | "unsupported" (readable, neither) | "unknown" (unreadable)
     """
     try:
         from core.lora_flux2 import check_lora_compatibility
@@ -978,7 +989,7 @@ def _detect_lora_type(path: str) -> str:
         return "flux"
     except RuntimeError as e:
         if "No FLUX LoRA keys found" in str(e):
-            return "zimage"
+            return "zimage" if _has_zimage_keys(path) else "unsupported"
         # Block-count exceeded → full FLUX.1, not compatible with klein
         return "unknown"
     except Exception:

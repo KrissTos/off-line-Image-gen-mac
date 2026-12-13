@@ -240,6 +240,10 @@ class LoRANetwork(nn.Module):
         if missing_keys:
             print(f"Warning: {len(missing_keys)} keys not found in network")
 
+        # A file that matches nothing would leave the image unchanged while looking loaded
+        if not load_dict:
+            raise ValueError("LoRA matched no weights: not a Z-Image LoRA, or an unknown key layout")
+
         # Load the weights
         info = self.load_state_dict(load_dict, strict=False)
         print(f"Loaded {len(load_dict)} weight tensors")
@@ -256,6 +260,10 @@ class LoRANetwork(nn.Module):
             # PEFT format: lora_A -> lora_down, lora_B -> lora_up
             new_key = new_key.replace('lora_A', 'lora_down')
             new_key = new_key.replace('lora_B', 'lora_up')
+
+            # Most published Z-Image LoRAs use the ComfyUI prefix; our modules are "transformer_"
+            if new_key.startswith('diffusion_model.'):
+                new_key = 'transformer.' + new_key[len('diffusion_model.'):]
 
             # Handle various prefix formats
             # transformer.xxx -> transformer_xxx

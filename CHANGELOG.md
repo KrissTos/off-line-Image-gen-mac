@@ -3,6 +3,7 @@
 History and "why we did X". Operational rules live in `CLAUDE.md`; reference in `docs/`.
 
 ## 2026-12-13
+- Fix: Z-Image LoRAs with the `diffusion_model.` key prefix (the common published layout) matched 0 weights yet reported as loaded. The prefix is now translated, a file that matches nothing fails the load, and `/api/lora/list` calls a non-FLUX file `zimage` only when its keys are Z-Image layers (else `unsupported`, hidden in the panel; e.g. an SDXL LoRA). Verified with `DeverStyle/Z-Image-loras` arcane: 480/480 tensors, visible style change at the same seed.
 - `.python-version` = 3.12: without it `uv` picked 3.14 for a new environment, where `pillow-heif` does not build. README: macOS 15+ (torch 2.15 MPS), Python 3.12, and the note that pre-upgrade seeds no longer reproduce.
 - Full dependency upgrade: torch 2.9.1 -> 2.15.0 (torchvision 0.29), transformers 5.18 -> 5.27, huggingface-hub 1.33 -> 2.7, diffusers `v0.42.1` -> `v0.43.0`, sdnq 0.1.4 -> 0.3.1, FastAPI 0.128 -> 0.168 and the rest of `uv.lock`; `gradio` removed (no imports). Frontend: `npm audit fix` + in-range updates, 23 advisories -> 0 (no major bumps). numpy 1.26 and pillow 10.4 stay (capped by DA3 / LaMa).
 - FastAPI 0.168 has no `add_event_handler`: the access-log startup hook uses `@app.on_event("startup")` like the other two. `on_event` is deprecated; moving all three to `lifespan` is open.

@@ -4,7 +4,7 @@ export interface LoraSlot {
   path:        string   // absolute path on server (inside lora_uploads/)
   strength:    number   // 0–2
   name?:       string   // filename label (for sidecar JSON readability)
-  model_type?: string   // 'flux' | 'zimage' | 'unknown'
+  model_type?: string   // 'flux' | 'zimage' | 'unsupported' | 'unknown'
 }
 
 export interface AppStatus {
