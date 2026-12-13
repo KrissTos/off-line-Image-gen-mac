@@ -184,6 +184,7 @@ class _SingleLineHandler(logging.StreamHandler):
             self.handleError(record)
 
 
+@app.on_event("startup")
 async def _startup_patch_access_log() -> None:
     """
     Replace uvicorn.access's default StreamHandler with our single-line variant.
@@ -197,8 +198,6 @@ async def _startup_patch_access_log() -> None:
         alog.handlers = [h]
         alog.propagate = False
 
-
-app.add_event_handler("startup", _startup_patch_access_log)
 
 # ── Browser heartbeat (auto-shutdown when browser closes) ─────────────────────
 

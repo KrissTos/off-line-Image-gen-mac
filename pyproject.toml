@@ -14,7 +14,6 @@ dependencies = [
     "safetensors",
     "huggingface-hub",
     "diffusers",
-    "gradio>=6.0.0",
     "pillow>=10.0.0",
     "peft>=0.17.0",
     "scipy",
@@ -47,7 +46,7 @@ depth = [
 ]
 
 [tool.uv.sources]
-diffusers = { git = "https://github.com/huggingface/diffusers.git", tag = "v0.42.1" }
+diffusers = { git = "https://github.com/huggingface/diffusers.git", tag = "v0.43.0" }
 sdnq = { git = "https://github.com/Disty0/sdnq.git" }
 depth-anything-3 = { git = "https://github.com/ByteDance-Seed/Depth-Anything-3.git" }
 

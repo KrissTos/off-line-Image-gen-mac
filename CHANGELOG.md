@@ -2,6 +2,12 @@
 
 History and "why we did X". Operational rules live in `CLAUDE.md`; reference in `docs/`.
 
+## 2026-12-13
+- Full dependency upgrade: torch 2.9.1 -> 2.15.0 (torchvision 0.29), transformers 5.18 -> 5.27, huggingface-hub 1.33 -> 2.7, diffusers `v0.42.1` -> `v0.43.0`, sdnq 0.1.4 -> 0.3.1, FastAPI 0.128 -> 0.168 and the rest of `uv.lock`; `gradio` removed (no imports). Frontend: `npm audit fix` + in-range updates, 23 advisories -> 0 (no major bumps). numpy 1.26 and pillow 10.4 stay (capped by DA3 / LaMa).
+- FastAPI 0.168 has no `add_event_handler`: the access-log startup hook uses `@app.on_event("startup")` like the other two. `on_event` is deprecated; moving all three to `lifespan` is open.
+- Behaviour change: torch 2.13 changed MPS random noise, so the same seed gives a different composition than with torch <= 2.12 (CPU noise unchanged). Old saved images are untouched; re-generating from their settings does not reproduce them.
+- Verified on MPS: 361 pytest, 76 frontend tests, build, and 16 real cases before/after (klein 4B Int8 + SDNQ, klein 9B, Z-Image quantized + full, LoRAs, both inpaint modes, two refs, outpaint, depth, upscale, SAM, LaMa). Quality equal; timings were equal or faster. LTX not tested (weights not downloaded).
+
 ## 2026-11-24
 - `Launch.command` (production mode) closes its own Terminal window again when the server stops: `close_own_terminal` matches the window by the script's tty (single-tab windows only, detached with a 0.5 s delay so Terminal does not ask "close anyway?"), so the old "closes whichever window is frontmost" problem is gone. Runs only on exit 0 or 143: the tab-close shutdown is a SIGTERM that uvicorn re-raises, so the first version (exit 0 only) left the window open. Ctrl+C and crashes keep it; `IMAGEGEN_KEEP_TERMINAL=1` keeps it always. Checked live with the real launcher: only its own window closed, the other three were untouched, server stopped. README and CLAUDE.md 4.5 updated.
 
