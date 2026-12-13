@@ -46,8 +46,8 @@ Models are downloaded automatically the first time you select them. They are cac
 
 | | Minimum |
 |---|---|
-| **Mac** | Apple Silicon (M1 or later) — macOS 13+ |
-| **Python** | 3.11 or 3.12 |
+| **Mac** | Apple Silicon (M1 or later) — macOS 15+ (the bundled torch needs it for the Mac GPU) |
+| **Python** | 3.12 (set by `.python-version`; `uv` installs it if missing) |
 | **RAM** | 16 GB recommended (more = better) |
 | **Disk** | ~20 GB per model |
 
@@ -178,7 +178,7 @@ When **Inpainting Pipeline (Quality)** is selected and you have masks on multipl
 ## Gallery
 
 - **Click** a thumbnail → a preview popup opens and **nothing in the sidebar changes**. It shows the large image (or the video player), the prompt (with Copy), the parameters, the LoRAs with their strengths and the reference images used (masked ones carry a badge). An upscale links back to the output it came from.
-  - **Load in workflow** reloads the whole run: prompt, model, size, steps, LoRAs, every reference image with its strength and mask, and **that output's seed** (an upscale reloads with its source's seed). It is disabled while a generation is running and for old outputs that have no saved workflow.
+  - **Load in workflow** reloads the whole run: prompt, model, size, steps, LoRAs, every reference image with its strength and mask, and **that output's seed** (an upscale reloads with its source's seed). It is disabled while a generation is running and for old outputs that have no saved workflow. Runs made before 2026-12-13 reload the same settings but give a different picture when generated again: a torch update changed the GPU random noise for a given seed. The saved images are unchanged.
   - **← / →** browse the outputs, **Esc** or a click on the backdrop closes the popup, **Download** and **Delete** are in the popup too. If a delete fails, the popup stays on that output and says so.
   - **Cmd/Ctrl-click** a thumbnail to skip the popup and load the run directly.
 - **Hover** → info, upscale ×4, delete. Deleting the last output of a run moves the whole run folder to the macOS Trash.
